@@ -1,0 +1,119 @@
+/* ---------------------------------------------------------------------------
+   Liquidstand — tokens del EDITOR.
+   Ojo con la separacion de espacios de nombres, es deliberada:
+
+     --ls-*   cromo del editor. Fijo, oscuro, premium. No lo toca el usuario.
+     --c-*    tema del CATALOGO. Lo controla el cliente desde el panel Diseno.
+
+   Si el editor usara los tokens del cliente, un tema de acento amarillo fluor
+   dejaria la herramienta ilegible mientras la esta configurando.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+
+  /* Lienzo */
+  --ls-bg:            #070a14;
+  --ls-bg-2:          #0d1222;
+
+  /* Cristal del editor */
+  --ls-tint:          #8ea6ff;
+  --ls-glass:         rgba(255, 255, 255, 0.055);
+  --ls-glass-2:       rgba(255, 255, 255, 0.085);
+  --ls-glass-strong:  rgba(255, 255, 255, 0.13);
+  --ls-blur:          22px;
+  --ls-sat:           170%;
+
+  /* Bordes y luz especular */
+  --ls-edge:          rgba(255, 255, 255, 0.14);
+  --ls-edge-soft:     rgba(255, 255, 255, 0.08);
+  --ls-spec:          rgba(255, 255, 255, 0.55);
+
+  /* Texto */
+  --ls-fg:            #eef1f8;
+  --ls-fg-dim:        #a7b0c6;
+  --ls-fg-faint:      #6d778f;
+
+  /* Acentos del producto */
+  --ls-accent:        #7c8cff;
+  --ls-accent-2:      #ff7ac3;
+  --ls-ok:            #46d6a5;
+  --ls-warn:          #ffc857;
+  --ls-danger:        #ff6b7d;
+
+  /* Sombras */
+  --ls-sh-1: 0 1px 2px rgba(0,0,0,.4);
+  --ls-sh-2: 0 8px 24px -8px rgba(0,0,0,.55);
+  --ls-sh-3: 0 24px 60px -18px rgba(0,0,0,.7);
+
+  /* Geometria */
+  --ls-r-sm: 9px;
+  --ls-r:    14px;
+  --ls-r-lg: 20px;
+  --ls-r-xl: 28px;
+
+  /* Ritmo */
+  --ls-gap:  14px;
+  --ls-pad:  16px;
+
+  /* Tipografia. Pilas del sistema: cero peticiones de red, y con reserva CJK
+     porque media Cobo Calleja va a usar el editor en chino. */
+  --ls-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+             "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+             Arial, sans-serif;
+  --ls-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Curvas */
+  --ls-ease: cubic-bezier(.32, .72, 0, 1);
+  --ls-fast: 140ms var(--ls-ease);
+  --ls-slow: 420ms var(--ls-ease);
+
+  /* Grano compartido. Un solo data URI reutilizado por todas las superficies:
+     inlinearlo por componente multiplicaria el peso del bundle. */
+  --ls-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+
+  --ls-top-h: 58px;
+  --ls-nav-w: 208px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--ls-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ls-fg);
+  background: var(--ls-bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+::selection { background: color-mix(in srgb, var(--ls-accent) 45%, transparent); }
+
+/* Barras de desplazamiento discretas: el cromo no debe competir con el catalogo. */
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.14);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.26); background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
