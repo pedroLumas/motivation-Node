@@ -481,6 +481,54 @@ const roundTrip = await page.evaluate(async (bytes) => {
 ok(roundTrip.products === 14, 'al reabrir la copia faltan productos');
 ok(roundTrip.assets === 14, 'al reabrir la copia faltan fotos');
 
+// ── El editor en pantalla de móvil ────────────────────────────────────────
+/* No es la herramienta principal (montar un catálogo se hace en portátil), pero
+   tiene que ser alcanzable: con los cuatro botones en texto, «Guardar» y
+   «Exportar» se salían de la pantalla y quedaban fuera de alcance justo las dos
+   acciones que cierran el trabajo. */
+console.log('\n=== Editor en móvil ===\n');
+
+const phone = await browser.newContext({
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+});
+const phonePage = await phone.newPage();
+const phoneErrors = [];
+phonePage.on('pageerror', (e) => phoneErrors.push(e.message));
+await phonePage.goto(FILE);
+await phonePage.waitForFunction(() => window.__lsReady, { timeout: 30000 });
+await phonePage.waitForTimeout(1200);
+
+const mobile = await phonePage.evaluate(() => {
+  const vis = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right <= window.innerWidth + 1 && r.left >= -1;
+  };
+  return {
+    pageScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    barScroll: document.querySelector('.ls-top').scrollWidth > document.querySelector('.ls-top').clientWidth,
+    save: vis(document.getElementById('btnSave')),
+    exportBtn: vis(document.getElementById('btnExportTop')),
+    open: vis(document.getElementById('btnOpen')),
+    nuevo: vis(document.getElementById('btnNew')),
+    langSwitch: vis(document.querySelector('.ls-top .ls-seg')),
+    nav: document.querySelectorAll('.ls-nav-item').length,
+  };
+});
+
+ok(!mobile.pageScroll, 'la página no debería tener scroll horizontal en móvil');
+ok(!mobile.barScroll, 'la barra superior se desborda en móvil');
+ok(mobile.save, '«Guardar» queda fuera de la pantalla en móvil');
+ok(mobile.exportBtn, '«Exportar» queda fuera de la pantalla en móvil');
+ok(mobile.open && mobile.nuevo, '«Abrir» o «Nuevo» quedan fuera de la pantalla en móvil');
+// Un tendero chino tiene que poder poner el editor en su idioma desde el móvil.
+ok(mobile.langSwitch, 'el selector de idioma de la interfaz debe seguir accesible en móvil');
+ok(mobile.nav === 6, 'faltan secciones en la navegación móvil');
+ok(phoneErrors.length === 0, 'errores de JS en móvil: ' + phoneErrors.slice(0, 2));
+
+await phonePage.screenshot({ path: path.join(SHOTS, 'editor-movil.png') });
+await phone.close();
+
 // ── Generador de claves ───────────────────────────────────────────────────
 /* El generador y el editor comparten el mismo license.js por inyección del
    build. Se comprueba con el artefacto ya construido, porque lo que puede

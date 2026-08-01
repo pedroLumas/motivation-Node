@@ -1010,6 +1010,9 @@ body.no-preview .ls-preview { display: none; }
   body.show-preview .ls-panel { display: none; }
   body.show-preview .ls-preview { display: flex; }
 }
+/* El icono solo aparece cuando no cabe el texto: en escritorio estorba. */
+.ls-btn-ico { display: none; }
+
 @media (max-width: 860px) {
   :root { --ls-nav-w: 58px; }
   .ls-nav-item span:not(.ls-nav-ico) { display: none; }
@@ -1017,6 +1020,28 @@ body.no-preview .ls-preview { display: none; }
   .ls-score-lbl { display: none; }
   .ls-top-mid { display: none; }
   .ls-brand-name { display: none; }
+
+  /* En un móvil los cuatro botones con texto no caben y «Guardar» y «Exportar»
+     se salían de la pantalla: quedaban fuera de alcance justo las dos acciones
+     que cierran el trabajo. Pasan a icono. */
+  .ls-top { gap: 8px; padding: 0 8px; }
+  .ls-top-actions { gap: 5px; }
+  .ls-top-actions .ls-btn { width: 36px; padding: 0; font-size: 15px; }
+  .ls-btn-lbl { display: none; }
+  .ls-btn-ico { display: inline; }
+  .ls-seg-btn { padding: 4px 7px; }
+  .ls-badge { display: none; }
+}
+
+/* Por debajo de 430 px se aprieta un poco más, pero el selector de idioma de la
+   interfaz NO se toca: es el único sitio donde se cambia, y poder poner el
+   editor en chino es medio argumento de venta. */
+@media (max-width: 430px) {
+  .ls-top { gap: 6px; padding: 0 6px; }
+  .ls-top-actions .ls-btn { width: 33px; }
+  .ls-seg { padding: 2px; }
+  .ls-seg-btn { padding: 4px 5px; font-size: 11px; }
+  .ls-prods { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 }
 
 </style>
@@ -1054,10 +1079,10 @@ body.no-preview .ls-preview { display: none; }
       <button class="ls-seg-btn" data-uilang="zh">中文</button>
       <button class="ls-seg-btn" data-uilang="en">EN</button>
     </div>
-    <button class="ls-btn" id="btnNew" data-i18n="act.new">Nuevo</button>
-    <button class="ls-btn" id="btnOpen" data-i18n="act.open">Abrir</button>
-    <button class="ls-btn" id="btnSave" data-i18n="act.save">Guardar</button>
-    <button class="ls-btn ls-btn--primary" id="btnExportTop" data-i18n="act.export">Exportar</button>
+    <button class="ls-btn" id="btnNew"><span class="ls-btn-ico">✦</span><span class="ls-btn-lbl" data-i18n="act.new">Nuevo</span></button>
+    <button class="ls-btn" id="btnOpen"><span class="ls-btn-ico">📂</span><span class="ls-btn-lbl" data-i18n="act.open">Abrir</span></button>
+    <button class="ls-btn" id="btnSave"><span class="ls-btn-ico">💾</span><span class="ls-btn-lbl" data-i18n="act.save">Guardar</span></button>
+    <button class="ls-btn ls-btn--primary" id="btnExportTop"><span class="ls-btn-ico">📦</span><span class="ls-btn-lbl" data-i18n="act.export">Exportar</span></button>
     <button class="ls-btn ls-btn--icon" id="btnPreviewToggle" title="Vista previa" aria-label="Vista previa">◧</button>
   </div>
 </header>
