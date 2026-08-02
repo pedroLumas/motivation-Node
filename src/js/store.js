@@ -16,6 +16,7 @@
   var LS = window.LS || (window.LS = {});
 
   var KEY = 'ls.project';
+  var BAK = 'ls.project.bak';
   var UNDO_MAX = 40;
 
   var project = null;
@@ -24,6 +25,7 @@
   var redoStack = [];
   var saveTimer = null;
   var dirty = false;
+  var saveFailed = false;
   var lastSnapshot = null;
 
   function snapshot() {
@@ -47,10 +49,21 @@
     if (!project) return;
     try {
       project.meta.updatedAt = Date.now();
-      localStorage.setItem(KEY, snapshot());
+      var next = snapshot();
+      /* Antes de sobrescribir se conserva la última versión que sí se pudo
+         leer. Si una escritura se corta a medias (pestaña cerrada, cuota
+         justa), restore() puede recuperar el trabajo en vez de arrancar con la
+         demo y dejar al cliente sin catálogo. */
+      var prev = localStorage.getItem(KEY);
+      if (prev && prev !== next) {
+        try { localStorage.setItem(BAK, prev); } catch (e2) { /* sin sitio para copia */ }
+      }
+      localStorage.setItem(KEY, next);
       dirty = false;
+      saveFailed = false;
       emit('saved');
     } catch (e) {
+      saveFailed = true;
       // Cuota agotada o modo incognito. Se avisa una sola vez: repetirlo en cada
       // pulsacion volveria loco al usuario.
       if (!persist.warned) {
@@ -131,22 +144,35 @@
 
     saveNow: persist,
 
-    /** Devuelve el proyecto guardado, o null si no hay ninguno o esta corrupto. */
+    get saveFailed() { return saveFailed; },
+
+    /**
+     * Devuelve el proyecto guardado. Si el principal está corrupto prueba con la
+     * copia: perder el catálogo entero por un JSON truncado sería inaceptable
+     * cuando la copia cuesta 300 kB.
+     */
     restore: function () {
-      try {
-        var raw = localStorage.getItem(KEY);
-        if (!raw) return null;
-        var p = JSON.parse(raw);
-        LS.model.migrate(p);
-        return p;
-      } catch (e) {
-        console.warn('No se ha podido restaurar el proyecto guardado:', e);
-        return null;
+      var tried = [KEY, BAK];
+      for (var i = 0; i < tried.length; i++) {
+        try {
+          var raw = localStorage.getItem(tried[i]);
+          if (!raw) continue;
+          var p = JSON.parse(raw);
+          LS.model.migrate(p);
+          if (i > 0) {
+            console.warn('Proyecto principal ilegible; recuperado desde la copia.');
+            p.__recovered = true;
+          }
+          return p;
+        } catch (e) {
+          console.warn('No se ha podido leer', tried[i], e);
+        }
       }
+      return null;
     },
 
     clear: function () {
-      try { localStorage.removeItem(KEY); } catch (e) {}
+      try { localStorage.removeItem(KEY); localStorage.removeItem(BAK); } catch (e) {}
     },
 
     /** Tamano del proyecto en localStorage, para el panel de exportacion. */

@@ -381,8 +381,41 @@
     return el;
   }
 
+  /**
+   * El reflejo de las superficies del editor sigue al puntero.
+   * Una sola escucha delegada, un elemento iluminado a la vez y escritura
+   * agrupada en rAF: colgar un listener por panel sería trabajo y memoria
+   * tirados, y escribir el estilo en cada pointermove repinta de más.
+   */
+  function trackSpecular() {
+    if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+
+    var current = null, pending = null, frame = 0;
+
+    function paint() {
+      frame = 0;
+      if (!pending) return;
+      var r = pending.rect;
+      pending.el.style.setProperty('--mx', (((pending.x - r.left) / r.width) * 100).toFixed(1) + '%');
+      pending.el.style.setProperty('--my', (((pending.y - r.top) / r.height) * 100).toFixed(1) + '%');
+    }
+
+    document.addEventListener('pointermove', function (e) {
+      var el = e.target.closest ? e.target.closest('.glass') : null;
+      if (el !== current) {
+        if (current) { current.style.removeProperty('--mx'); current.style.removeProperty('--my'); }
+        current = el;
+      }
+      if (!el) return;
+      pending = { el: el, rect: el.getBoundingClientRect(), x: e.clientX, y: e.clientY };
+      if (!frame) frame = requestAnimationFrame(paint);
+    }, { passive: true });
+  }
+
   LS.ui = LS.ui || {};
   Object.assign(LS.ui, {
+    trackSpecular: trackSpecular,
     h: h,
     field: field,
     label: label,

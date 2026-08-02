@@ -294,6 +294,7 @@
     var grid = $('#cGrid');
     if (!grid || D.mode !== 'single') return;
     var list = (D.products || []).filter(matches);
+    if (D.cardStyle) grid.setAttribute('data-style', D.cardStyle);
     grid.innerHTML = list.length
       ? list.map(cardHtml).join('')
       : '<p style="color:var(--c-fg-faint);grid-column:1/-1;padding:2rem 0">' + esc(t('noResults')) + '</p>';
@@ -436,6 +437,7 @@
     renderCart();
     syncAddButtons();
     applyFilters();
+    trackSpecular();
 
     // Un unico oyente delegado: con 200 tarjetas, colgar oyentes uno a uno es
     // trabajo y memoria tirados.
@@ -545,6 +547,44 @@
       if (g && g.getAttribute('data-open')) return g.removeAttribute('data-open');
       toggleDrawer(false);
     });
+  }
+
+  /**
+   * El reflejo sigue al puntero.
+   * Una sola escucha delegada y un solo elemento iluminado a la vez: colgar un
+   * listener por tarjeta con 200 productos es memoria y trabajo tirados. Se
+   * limita a punteros finos (en táctil no hay puntero que seguir) y se agrupa
+   * en un rAF para no escribir estilos varias veces por fotograma.
+   */
+  function trackSpecular() {
+    if (!window.matchMedia || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+
+    var current = null, pending = null, frame = 0;
+
+    function paint() {
+      frame = 0;
+      if (!pending) return;
+      var el = pending.el, r = pending.rect;
+      el.style.setProperty('--mx', (((pending.x - r.left) / r.width) * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', (((pending.y - r.top) / r.height) * 100).toFixed(1) + '%');
+    }
+
+    document.addEventListener('pointermove', function (e) {
+      var el = e.target.closest ? e.target.closest('.c-glass') : null;
+      if (el !== current) {
+        if (current) { current.style.removeProperty('--mx'); current.style.removeProperty('--my'); }
+        current = el;
+      }
+      if (!el) return;
+      pending = { el: el, rect: el.getBoundingClientRect(), x: e.clientX, y: e.clientY };
+      if (!frame) frame = requestAnimationFrame(paint);
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', function () {
+      if (current) { current.style.removeProperty('--mx'); current.style.removeProperty('--my'); }
+      current = null;
+    }, { passive: true });
   }
 
   function toggleDrawer(open) {

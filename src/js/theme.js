@@ -90,7 +90,7 @@
     'rosa-milano': {
       label: 'Rosa Milano',
       accent: '#d4467d', accent2: '#ffb3c9',
-      glass: { tint: '#ffffff', opacity: 0.62, blur: 18, saturate: 165, radius: 18, borderIntensity: 0.7, shadow: 'soft', grain: 0.3, realBlurOnCards: false },
+      glass: { tint: '#ffffff', opacity: 0.62, blur: 18, saturate: 165, radius: 18, borderIntensity: 0.7, shadow: 'soft', grain: 0.3, realBlurOnCards: false, lens: 0.55, specular: 0.5, sheen: true },
       background: { kind: 'mesh', from: '#ffe3ee', to: '#fff7f2', angle: 150, overlayOpacity: 0 },
       typography: { stack: 'didone', baseSize: 16, scale: 1.28, tracking: -0.01, headWeight: 600 },
       scheme: 'light',
@@ -98,7 +98,7 @@
     'cristal-nocturno': {
       label: 'Cristal Nocturno',
       accent: '#7c8cff', accent2: '#54e0d0',
-      glass: { tint: '#9fb4ff', opacity: 0.1, blur: 26, saturate: 180, radius: 20, borderIntensity: 0.85, shadow: 'deep', grain: 0.36, realBlurOnCards: false },
+      glass: { tint: '#9fb4ff', opacity: 0.1, blur: 26, saturate: 180, radius: 20, borderIntensity: 0.85, shadow: 'deep', grain: 0.36, realBlurOnCards: false, lens: 0.95, specular: 0.85, sheen: true },
       background: { kind: 'mesh', from: '#0b1024', to: '#161b3a', angle: 160, overlayOpacity: 0 },
       typography: { stack: 'grotesk', baseSize: 16, scale: 1.25, tracking: -0.015, headWeight: 650 },
       scheme: 'dark',
@@ -106,7 +106,7 @@
     'minimal-blanco': {
       label: 'Minimal Blanco',
       accent: '#111318', accent2: '#8a8f9c',
-      glass: { tint: '#ffffff', opacity: 0.78, blur: 10, saturate: 120, radius: 4, borderIntensity: 0.35, shadow: 'soft', grain: 0.12, realBlurOnCards: false },
+      glass: { tint: '#ffffff', opacity: 0.78, blur: 10, saturate: 120, radius: 4, borderIntensity: 0.35, shadow: 'soft', grain: 0.12, realBlurOnCards: false, lens: 0.2, specular: 0.25, sheen: false },
       background: { kind: 'solid', from: '#f6f6f4', to: '#ffffff', angle: 180, overlayOpacity: 0 },
       typography: { stack: 'grotesk', baseSize: 15, scale: 1.2, tracking: 0.01, headWeight: 600 },
       scheme: 'light',
@@ -114,7 +114,7 @@
     'denim': {
       label: 'Denim',
       accent: '#3d6ea8', accent2: '#e8c37a',
-      glass: { tint: '#dfe9f5', opacity: 0.55, blur: 16, saturate: 150, radius: 12, borderIntensity: 0.6, shadow: 'soft', grain: 0.42, realBlurOnCards: false },
+      glass: { tint: '#dfe9f5', opacity: 0.55, blur: 16, saturate: 150, radius: 12, borderIntensity: 0.6, shadow: 'soft', grain: 0.42, realBlurOnCards: false, lens: 0.6, specular: 0.5, sheen: true },
       background: { kind: 'gradient', from: '#dfe7f1', to: '#b9c9de', angle: 165, overlayOpacity: 0 },
       typography: { stack: 'system', baseSize: 16, scale: 1.22, tracking: 0, headWeight: 640 },
       scheme: 'light',
@@ -122,7 +122,7 @@
     'oro-boutique': {
       label: 'Oro Boutique',
       accent: '#b58b3c', accent2: '#e8d7b0',
-      glass: { tint: '#f6ecd8', opacity: 0.24, blur: 22, saturate: 155, radius: 2, borderIntensity: 0.75, shadow: 'deep', grain: 0.3, realBlurOnCards: false },
+      glass: { tint: '#f6ecd8', opacity: 0.24, blur: 22, saturate: 155, radius: 2, borderIntensity: 0.75, shadow: 'deep', grain: 0.3, realBlurOnCards: false, lens: 0.85, specular: 0.7, sheen: true },
       background: { kind: 'gradient', from: '#141210', to: '#2c2419', angle: 155, overlayOpacity: 0 },
       typography: { stack: 'didone', baseSize: 16, scale: 1.35, tracking: 0.03, headWeight: 500 },
       scheme: 'dark',
@@ -130,7 +130,7 @@
     'verde-salvia': {
       label: 'Verde Salvia',
       accent: '#5d7f66', accent2: '#d9c9a8',
-      glass: { tint: '#ffffff', opacity: 0.6, blur: 14, saturate: 140, radius: 22, borderIntensity: 0.55, shadow: 'soft', grain: 0.26, realBlurOnCards: false },
+      glass: { tint: '#ffffff', opacity: 0.6, blur: 14, saturate: 140, radius: 22, borderIntensity: 0.55, shadow: 'soft', grain: 0.26, realBlurOnCards: false, lens: 0.45, specular: 0.45, sheen: true },
       background: { kind: 'mesh', from: '#e6ede4', to: '#f8f5ee', angle: 140, overlayOpacity: 0 },
       typography: { stack: 'rounded', baseSize: 16, scale: 1.24, tracking: -0.005, headWeight: 620 },
       scheme: 'light',
@@ -138,7 +138,7 @@
     'neon-street': {
       label: 'Neón Street',
       accent: '#c6ff3d', accent2: '#ff3dcb',
-      glass: { tint: '#9dff5a', opacity: 0.09, blur: 24, saturate: 200, radius: 26, borderIntensity: 1, shadow: 'deep', grain: 0.5, realBlurOnCards: false },
+      glass: { tint: '#9dff5a', opacity: 0.09, blur: 24, saturate: 200, radius: 26, borderIntensity: 1, shadow: 'deep', grain: 0.5, realBlurOnCards: false, lens: 1, specular: 1, sheen: true },
       background: { kind: 'mesh', from: '#0a0f0a', to: '#141a2b', angle: 200, overlayOpacity: 0 },
       typography: { stack: 'mono', baseSize: 15, scale: 1.3, tracking: 0.02, headWeight: 700 },
       scheme: 'dark',
@@ -146,7 +146,7 @@
     'terracota': {
       label: 'Terracota',
       accent: '#b4553a', accent2: '#e0a07c',
-      glass: { tint: '#fff4ec', opacity: 0.58, blur: 15, saturate: 150, radius: 14, borderIntensity: 0.6, shadow: 'soft', grain: 0.34, realBlurOnCards: false },
+      glass: { tint: '#fff4ec', opacity: 0.58, blur: 15, saturate: 150, radius: 14, borderIntensity: 0.6, shadow: 'soft', grain: 0.34, realBlurOnCards: false, lens: 0.5, specular: 0.45, sheen: true },
       background: { kind: 'gradient', from: '#f7e6da', to: '#eccdb8', angle: 160, overlayOpacity: 0 },
       typography: { stack: 'serif', baseSize: 16, scale: 1.26, tracking: 0, headWeight: 600 },
       scheme: 'light',
@@ -157,6 +157,19 @@
     return preset('rosa-milano');
   }
 
+  /* Valores de cristal que comparten todos los presets. Viven aparte para que
+     añadir un control nuevo no obligue a tocar los ocho a mano ni deje a los
+     antiguos sin la propiedad. */
+  var GLASS_DEFAULTS = {
+    tint: '#ffffff', opacity: 0.6, blur: 18, saturate: 160,
+    radius: 16, borderIntensity: 0.7, shadow: 'soft', grain: 0.3,
+    realBlurOnCards: false,
+    lens: 0.7,        // intensidad del canto refractante
+    lensWidth: 1.5,   // px de anillo
+    specular: 0.55,   // intensidad del reflejo
+    sheen: true,      // barrido al pasar el ratón
+  };
+
   function preset(id) {
     var p = PRESETS[id] || PRESETS['rosa-milano'];
     return {
@@ -164,12 +177,12 @@
       scheme: p.scheme,
       accent: p.accent,
       accent2: p.accent2,
-      glass: Object.assign({}, p.glass),
+      glass: Object.assign({}, GLASS_DEFAULTS, p.glass),
       background: Object.assign({ assetId: null }, p.background),
-      typography: Object.assign({}, p.typography),
+      typography: Object.assign({ headStack: p.typography.stack }, p.typography),
       layout: {
         gridMin: 260, gap: 20, cardShape: 'rounded', imageAspect: '3/4',
-        showPrices: true, showCurve: true,
+        cardStyle: 'below', showPrices: true, showCurve: true,
       },
       motion: { animations: true, hoverLift: true, respectReduced: true },
     };
@@ -297,6 +310,10 @@
       '--c-radius:' + radius + 'px',
       '--c-card-radius:' + cardR + 'px',
       '--c-on-glass:' + pal.onGlass,
+      '--c-lens:' + g.lens,
+      '--c-lens-w:' + g.lensWidth + 'px',
+      // En oscuro el reflejo necesita algo más de cuerpo o no se ve.
+      '--c-specular:' + Math.min(1, g.specular * (dark ? 1.15 : 1)),
     ].join(';');
   }
 
@@ -310,11 +327,14 @@
     opts = opts || {};
     var t = normalize(theme);
     var stack = (STACKS[t.typography.stack] || STACKS.system).head;
+    // Titulares con pila propia: poder combinar una serif editorial con una
+    // grotesca de texto es la diferencia entre «plantilla» y «marca».
+    var headStack = (STACKS[t.typography.headStack] || STACKS[t.typography.stack] || STACKS.system).head;
     var root = opts.scope || ':root';
 
     var common = [
       '--c-font:' + stack,
-      '--c-font-head:' + stack,
+      '--c-font-head:' + headStack,
       '--c-fs:' + t.typography.baseSize + 'px',
       '--c-scale:' + t.typography.scale,
       '--c-tracking:' + t.typography.tracking + 'em',
@@ -344,9 +364,21 @@
     out.push('[data-theme="dark"]{color-scheme:dark;' + dark + '}');
 
     if (!t.glass.realBlurOnCards) out.push('.c-card{--c-card-blur:0px}');
-    if (!t.motion.animations) out.push('.c-card,.c-btn{transition:none!important}');
+
+    /* El barrido solo se emite si el tema lo pide. Va restringido a punteros
+       finos: en táctil el «hover» se queda pegado tras el toque y la tarjeta se
+       queda con el brillo encendida. */
+    if (t.glass.sheen && t.motion.animations) {
+      out.push('@media (hover:hover) and (pointer:fine){' +
+        '.c-card:hover::before{animation:cSheen 900ms cubic-bezier(.3,.7,.2,1)}}');
+    }
+    if (!t.motion.animations) {
+      out.push('.c-card,.c-btn{transition:none!important}');
+      out.push('.c-bg i{animation:none!important}');
+    }
     if (t.motion.respectReduced) {
-      out.push('@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}');
+      out.push('@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}' +
+        '.c-bg i{animation:none!important}}');
     }
     return out.join('\n');
   }

@@ -481,6 +481,229 @@ const roundTrip = await page.evaluate(async (bytes) => {
 ok(roundTrip.products === 14, 'al reabrir la copia faltan productos');
 ok(roundTrip.assets === 14, 'al reabrir la copia faltan fotos');
 
+// ── Traducciones completas ────────────────────────────────────────────────
+/* Una clave que falta en chino no rompe nada: cae al español y pasa
+   desapercibida hasta que un cliente chino se encuentra media interfaz en un
+   idioma que no lee. Es justo el diferencial del producto, así que se comprueba. */
+console.log('\n=== Traducciones ===\n');
+
+const i18n = await page.evaluate(() => {
+  const D = window.LS.i18n.dict;
+  const keys = Object.keys(D.es);
+  const out = { total: keys.length, missing: {}, empty: {} };
+  ['zh', 'en'].forEach((l) => {
+    out.missing[l] = keys.filter((k) => !(k in D[l]));
+    out.empty[l] = keys.filter((k) => D[l][k] === '');
+  });
+  // El catálogo generado tiene su propio diccionario, aparte del editor.
+  const S = window.LS.render.STR;
+  const ck = Object.keys(S.es);
+  out.catalog = { zh: ck.filter((k) => !(k in S.zh)), en: ck.filter((k) => !(k in S.en)) };
+  return out;
+});
+console.log(`  ${i18n.total} claves de editor · ${Object.keys(i18n.catalog).length} idiomas de catálogo`);
+ok(i18n.missing.zh.length === 0, 'faltan claves en chino: ' + i18n.missing.zh.slice(0, 5));
+ok(i18n.missing.en.length === 0, 'faltan claves en inglés: ' + i18n.missing.en.slice(0, 5));
+ok(i18n.empty.zh.length === 0, 'claves vacías en chino: ' + i18n.empty.zh.slice(0, 5));
+ok(i18n.catalog.zh.length === 0, 'faltan textos del catálogo en chino: ' + i18n.catalog.zh);
+ok(i18n.catalog.en.length === 0, 'faltan textos del catálogo en inglés: ' + i18n.catalog.en);
+
+// ── Cristal líquido ───────────────────────────────────────────────────────
+console.log('\n=== Cristal ===\n');
+
+const glass = await page.evaluate(() => {
+  const th = window.LS.theme.preset('cristal-nocturno');
+  const css = window.LS.theme.themeToCss(th);
+  const flat = window.LS.theme.themeToCss(
+    Object.assign({}, th, { glass: Object.assign({}, th.glass, { sheen: false }) }));
+  return {
+    hasLens: /--c-lens:/.test(css),
+    hasLensW: /--c-lens-w:/.test(css),
+    hasSpecular: /--c-specular:/.test(css),
+    sheenOn: /cSheen/.test(css),
+    sheenOff: !/cSheen/.test(flat),
+    // El barrido no debe activarse en táctil: el hover se queda pegado.
+    sheenGated: /hover:hover/.test(css),
+    catalogHasProperty: /@property\s+--mx/.test(window.LS.EMBED.catalogCss),
+    catalogHasLens: /mask-composite/.test(window.LS.EMBED.catalogCss),
+    tracksPointer: /pointermove/.test(window.LS.EMBED.catalogJs),
+  };
+});
+ok(glass.hasLens && glass.hasLensW, 'faltan las variables del canto refractante');
+ok(glass.hasSpecular, 'falta la variable del reflejo');
+ok(glass.sheenOn, 'el barrido debería emitirse cuando el tema lo pide');
+ok(glass.sheenOff, 'el barrido NO debería emitirse cuando está desactivado');
+ok(glass.sheenGated, 'el barrido debería limitarse a punteros finos');
+ok(glass.catalogHasProperty, 'el catálogo necesita @property para animar el reflejo');
+ok(glass.catalogHasLens, 'falta el canto refractante en el CSS del catálogo');
+ok(glass.tracksPointer, 'el catálogo debería seguir el puntero');
+
+// ── Estilos de tarjeta ────────────────────────────────────────────────────
+const cardStyles = await page.evaluate(async () => {
+  const out = {};
+  const p = window.LS.store.project;
+  const original = p.theme.layout.cardStyle;
+  for (const style of ['below', 'overlay', 'minimal']) {
+    p.theme.layout.cardStyle = style;
+    const r = await window.LS.exporter.exportSingle(p, { quality: 0.4 });
+    const html = await r.blob.text();
+    out[style] = html.includes('data-style="' + style + '"');
+  }
+  p.theme.layout.cardStyle = original;
+  return out;
+});
+ok(cardStyles.below && cardStyles.overlay && cardStyles.minimal,
+   'el estilo de tarjeta no llega a la salida: ' + JSON.stringify(cardStyles));
+
+// ── Marca de agua ─────────────────────────────────────────────────────────
+console.log('\n=== Marca de agua ===\n');
+
+const wm = await page.evaluate(async () => {
+  const p = window.LS.store.project;
+  const id = p.assets[0].id;
+
+  const toPixels = async (blob) => {
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    return c.getContext('2d').getImageData(0, 0, bmp.width, bmp.height).data;
+  };
+
+  const plain = await window.LS.media.reencode(id, 400, 0.8, null);
+  const stamped = await window.LS.media.reencode(id, 400, 0.8, {
+    enabled: true, text: 'MODA LIN', opacity: 0.85, position: 'tile', scale: 0.08,
+  });
+  const a = await toPixels(plain), b = await toPixels(stamped);
+
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.abs(a[i] - b[i]) > 12) diff++;
+  }
+
+  // El original guardado NO debe cambiar: la marca es solo de exportación.
+  const storedAgain = await window.LS.media.reencode(id, 400, 0.8, null);
+  const c = await toPixels(storedAgain);
+  let drift = 0;
+  for (let i = 0; i < a.length; i += 4) if (a[i] !== c[i]) drift++;
+
+  return { diffPixels: diff, total: a.length / 4, drift };
+});
+const wmPct = (wm.diffPixels / wm.total) * 100;
+console.log(`  la marca cambia el ${wmPct.toFixed(1)} % de los píxeles`);
+ok(wmPct > 2, 'la marca de agua no se aprecia en la foto exportada');
+ok(wm.drift === 0, 'la foto ORIGINAL ha cambiado: la marca debe aplicarse solo al exportar');
+
+// ── Guardas de exportación ────────────────────────────────────────────────
+console.log('\n=== Guardas ===\n');
+
+const guards = await page.evaluate(async () => {
+  const out = {};
+  const empty = window.LS.model.defaults();
+  try { await window.LS.exporter.exportSingle(empty, {}); out.empty = false; }
+  catch (e) { out.empty = /prenda|garment|商品/i.test(e.message); }
+
+  // Dos exportaciones a la vez compiten por el mismo canvas de recodificación.
+  const p = window.LS.store.project;
+  const first = window.LS.exporter.exportSingle(p, { quality: 0.4 });
+  let second = 'no-bloqueada';
+  try { await window.LS.exporter.exportSingle(p, { quality: 0.4 }); }
+  catch (e) { second = 'bloqueada'; }
+  await first;
+  out.concurrent = second;
+
+  // Tras terminar, se puede volver a exportar.
+  try { await window.LS.exporter.exportSingle(p, { quality: 0.4 }); out.recovers = true; }
+  catch (e) { out.recovers = false; }
+  return out;
+});
+ok(guards.empty, 'exportar un catálogo vacío debería avisar');
+ok(guards.concurrent === 'bloqueada', 'dos exportaciones a la vez deberían bloquearse');
+ok(guards.recovers, 'tras una exportación debería poder volver a exportarse');
+
+// ── Referencias repetidas ─────────────────────────────────────────────────
+const dupes = await page.evaluate(() => {
+  const p = window.LS.store.project;
+  const before = window.LS.seo.audit(p).items.some((i) => /repetida/i.test(i.text) && i.level === 'err');
+  const original = p.products[1].ref;
+  p.products[1].ref = p.products[0].ref;
+  const after = window.LS.seo.audit(p).items.some((i) => /repetida/i.test(i.text) && i.level === 'err');
+  p.products[1].ref = original;
+  return { before, after };
+});
+ok(!dupes.before, 'no debería avisar de duplicados si no los hay');
+ok(dupes.after, 'debería detectar dos prendas con la misma referencia');
+
+// ── Recuperación desde copia ──────────────────────────────────────────────
+const recovery = await page.evaluate(() => {
+  const good = localStorage.getItem('ls.project');
+  localStorage.setItem('ls.project.bak', good);
+  localStorage.setItem('ls.project', '{roto');       // escritura cortada a medias
+  const r = window.LS.store.restore();
+  localStorage.setItem('ls.project', good);
+  return { recovered: !!r, flagged: !!(r && r.__recovered), products: r ? r.products.length : 0 };
+});
+ok(recovery.recovered, 'un proyecto corrupto debería recuperarse desde la copia');
+ok(recovery.flagged, 'la recuperación debería marcarse');
+ok(recovery.products === 14, 'la copia recuperada debería traer las 14 prendas');
+
+// ── Importación y lotes por dentro ────────────────────────────────────────
+console.log('\n=== Importar y lotes ===\n');
+
+const bulk = await page.evaluate(() => {
+  const p = window.LS.store.project;
+  const before = p.products.length;
+
+  /* La plantilla usa a propósito las mismas referencias que el catálogo de
+     ejemplo (VF-1042, DN-3310), así que sobre la demo debe ACTUALIZAR y no
+     duplicar. Es el caso real: «cambio precios en el Excel y lo vuelvo a
+     subir». */
+  const tpl = window.LS.csv.toProducts(window.LS.csv.parse(window.LS.csv.template()), p);
+  const updatedExisting = tpl.updated === 2 && tpl.created === 0;
+
+  // Con referencias nuevas sí tiene que crear.
+  const fresh = 'Referencia;Nombre;Categoria;Precio pack;Curva\n' +
+                'ZZ-9001;Falda plisada;Faldas;28,50;S-M-L x2\n' +
+                'ZZ-9002;Chaleco punto;Punto;33,00;S-M-L-XL x2\n';
+  const res = window.LS.csv.toProducts(window.LS.csv.parse(fresh), p);
+  window.LS.csv.apply(p, res);
+  const afterImport = p.products.length;
+
+  // Subida de precios en lote sobre las dos importadas.
+  const targets = p.products.slice(-2);
+  const prev = targets.map((x) => x.price.perPack);
+  targets.forEach((x) => {
+    ['perPack', 'perUnit', 'rrp'].forEach((k) => {
+      if (x.price[k] != null) x.price[k] = Math.round(Number(x.price[k]) * 1.1 * 100) / 100;
+    });
+  });
+  const raised = targets.map((x, i) => Math.abs(x.price.perPack - prev[i] * 1.1) < 0.02);
+
+  // Reparto de fotos por nombre de archivo.
+  const grouped = window.LS.model.groupFilesByRef([
+    { name: 'VF-1042_1.jpg' }, { name: 'VF-1042_2.jpg' }, { name: 'DN-3310.png' }, { name: 'foto suelta.jpg' },
+  ]);
+
+  p.products.length = before;
+  return {
+    imported: afterImport - before,
+    updatedExisting: updatedExisting,
+    newCat: res.newCategories.length,
+    raised: raised.every(Boolean),
+    groups: Object.keys(grouped.groups).sort(),
+    groupSizes: Object.keys(grouped.groups).map((k) => grouped.groups[k].length),
+    loose: grouped.loose.length,
+    firstOrdered: grouped.groups['VF1042'][0].name,
+  };
+});
+ok(bulk.imported === 2, 'la importación debería crear 2 prendas, ha creado ' + bulk.imported);
+ok(bulk.updatedExisting, 'reimportar la plantilla sobre la demo debe actualizar, no duplicar');
+ok(bulk.newCat === 2, 'debería crear las categorías que faltan (Faldas, Punto)');
+ok(bulk.raised, 'la subida de precios en lote no aplica el porcentaje');
+ok(bulk.groups.join(',') === 'DN3310,VF1042', 'agrupación por referencia incorrecta: ' + bulk.groups);
+ok(bulk.loose === 1, 'la foto sin referencia debería quedar aparte');
+ok(bulk.firstOrdered === 'VF-1042_1.jpg', 'las fotos deberían ordenarse por el sufijo del nombre');
+
 // ── El editor en pantalla de móvil ────────────────────────────────────────
 /* No es la herramienta principal (montar un catálogo se hace en portátil), pero
    tiene que ser alcanzable: con los cuatro botones en texto, «Guardar» y

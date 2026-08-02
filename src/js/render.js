@@ -292,7 +292,8 @@
     if (!products.length) {
       return '<p style="color:var(--c-fg-faint);padding:2rem 0">' + esc(T(ctx, 'noResults')) + '</p>';
     }
-    return '<div class="c-grid" id="cGrid">' + products.map(function (p) { return card(ctx, p); }).join('') + '</div>';
+    return '<div class="c-grid" id="cGrid" data-style="' + attr(ctx.theme.layout.cardStyle || 'below') + '">' +
+      products.map(function (p) { return card(ctx, p); }).join('') + '</div>';
   }
 
   function hero(ctx, title, text) {
@@ -361,6 +362,7 @@
       moq: { packs: b.minOrderPacks || 0, total: b.minOrderTotal || 0 },
       products: list,
       t: STR[ctx.lang] || STR.es,
+      cardStyle: ctx.theme.layout.cardStyle || 'below',
       sentFrom: ctx.sentFrom || '',
     };
     if (full) data.i18n = STR;
@@ -437,7 +439,11 @@
     return '<!doctype html>\n<html lang="' + attr(LS.seo.HREFLANG[ctx.lang] || ctx.lang) + '"' +
       (p.theme.scheme !== 'auto' ? ' data-theme="' + attr(p.theme.scheme) + '"' : '') + '>\n' +
       '<head>\n' + head.join('\n') + '\n</head>\n' +
-      '<body>\n<div class="c-bg"></div>\n' +
+      // Las masas de luz solo aportan sobre un fondo generado: encima de una
+      // foto de fondo estorban y le comen contraste.
+      '<body>\n<div class="c-bg">' +
+        (p.theme.background.kind !== 'image' && p.theme.motion.animations ? '<i></i><i></i>' : '') +
+      '</div>\n' +
       opts.body +
       (ctx.watermark ? '<div class="c-demo" data-label="Liquidstand · DEMO"></div>' : '') +
       '\n' + script + '\n</body>\n</html>\n';

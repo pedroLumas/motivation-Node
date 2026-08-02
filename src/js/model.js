@@ -153,6 +153,14 @@
         siteTitle: ml(), siteDescription: ml(), keywords: ml(),
         ogAssetId: null, robotsAllow: true, noindexAll: false,
       },
+      /* Marca de agua para las fotos exportadas. Se aplica al exportar, nunca
+         al guardar: quemarla en el original sería irreversible. */
+      watermark: {
+        enabled: false, text: '', opacity: 0.3,
+        position: 'br', scale: 0.06,
+      },
+      /* Estilos guardados por el propio cliente. */
+      presets: [],
       categories: [],
       sizeCurves: [],
       colors: [],
@@ -183,10 +191,12 @@
     p.shop.address = Object.assign({}, base.shop.address, p.shop.address);
     p.shop.langs = Object.assign({}, base.shop.langs, p.shop.langs);
     p.seo = Object.assign({}, base.seo, p.seo);
+    p.watermark = Object.assign({}, base.watermark, p.watermark);
     p.theme = Object.assign({}, base.theme, p.theme);
     p.assets = p.assets || [];
     p.colors = p.colors || [];
     p.sizeCurves = p.sizeCurves || [];
+    p.presets = p.presets || [];
     return p;
   }
 
@@ -482,6 +492,49 @@
       var pack = Number(product.price.perPack), units = Number(product.packUnits);
       if (!pack || !units) return null;
       return Math.round((pack / units) * 100) / 100;
+    },
+
+    /**
+     * Extrae la referencia del nombre de archivo de una foto.
+     * En una nave las fotos se llaman «VF-1042.jpg», «VF1042_2.jpg» o
+     * «IMG_VF-1042 (1).jpg». Reconocerlo permite soltar 200 fotos de golpe y
+     * que cada una caiga en su prenda, en vez de asignarlas a mano una a una.
+     * Devuelve { token, order } o null.
+     */
+    refToken: function (filename) {
+      var base = String(filename || '').replace(/\.[a-z0-9]+$/i, '');
+      // Una referencia son 1-4 letras y 2-6 cifras, con o sin separador.
+      var m = /([A-Za-z]{1,4})[\s._-]?(\d{2,6})/.exec(base);
+      if (!m) return null;
+      // Sufijo de orden: «_2», «-2», « (2)» al final del nombre.
+      var ord = /[_\-\s(]\s*(\d{1,2})\s*\)?$/.exec(base);
+      return {
+        token: (m[1] + m[2]).toUpperCase(),
+        order: ord ? Number(ord[1]) : 0,
+      };
+    },
+
+    /** Normaliza una referencia para comparar: «VF-1042» y «vf1042» son la misma. */
+    refKey: function (ref) {
+      return String(ref || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    },
+
+    /**
+     * Agrupa archivos por la referencia deducida del nombre.
+     * Devuelve { groups: { TOKEN: [files] }, loose: [files] }.
+     */
+    groupFilesByRef: function (files) {
+      var groups = {}, loose = [];
+      Array.prototype.forEach.call(files, function (f) {
+        var t = LS.model.refToken(f.name);
+        if (!t) return void loose.push(f);
+        (groups[t.token] = groups[t.token] || []).push({ file: f, order: t.order });
+      });
+      Object.keys(groups).forEach(function (k) {
+        groups[k].sort(function (a, b) { return a.order - b.order; });
+        groups[k] = groups[k].map(function (x) { return x.file; });
+      });
+      return { groups: groups, loose: loose };
     },
 
     /** Texto alternativo automatico. Es una plantilla, no "IA": funciona sin red. */

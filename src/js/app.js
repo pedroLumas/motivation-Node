@@ -85,6 +85,7 @@
       LS.ui.refreshLicenceUi();
       LS.ui.goto('products');
       LS.ui.renderPreview();
+      LS.ui.trackSpecular();
 
       // Todo cambio de estado repinta la vista previa. Con antirrebote: mover un
       // deslizador dispara decenas de eventos por segundo.

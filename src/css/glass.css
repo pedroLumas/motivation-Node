@@ -26,31 +26,53 @@
     var(--ls-sh-2);
 }
 
-/* Reflejo especular: una fuente de luz virtual arriba a la izquierda. */
+/* Posición del reflejo como propiedad registrada: sin esto no se puede
+   interpolar y el brillo salta en vez de deslizarse. */
+@property --mx { syntax: '<percentage>'; inherits: false; initial-value: 18%; }
+@property --my { syntax: '<percentage>'; inherits: false; initial-value: -20%; }
+
+/* Reflejo especular. Sigue al puntero: una fuente de luz que se mueve con la
+   mano es lo que convierte una caja translúcida en una superficie. */
 .glass::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(130% 90% at 18% -20%, rgba(255,255,255,.20), transparent 62%);
+  background: radial-gradient(130% 90% at var(--mx) var(--my), rgba(255,255,255,.22), transparent 62%);
   z-index: -1;
+  transition: --mx 260ms ease-out, --my 260ms ease-out;
 }
 
+/* Canto refractante: anillo con backdrop-filter propio, recortado con máscara
+   compuesta. Lo de detrás se desenfoca y aclara más en el filo, como el vidrio
+   real. El grano vive ahora en el fondo de página, no aquí, precisamente para
+   dejar libre esta capa. */
 .glass::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  padding: 1.5px;
   pointer-events: none;
-  background-image: var(--ls-grain);
-  opacity: .30;
-  mix-blend-mode: overlay;
-  z-index: -1;
+  backdrop-filter: blur(5px) brightness(1.25) saturate(1.3);
+  -webkit-backdrop-filter: blur(5px) brightness(1.25) saturate(1.3);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: .85;
+}
+@supports not (mask-composite: exclude) {
+  .glass::after { display: none; }
 }
 
 .glass--bar { border-radius: 0; box-shadow: inset 0 -1px 0 0 var(--ls-edge-soft), var(--ls-sh-1); }
 .glass--flat::before, .glass--flat::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass::before { transition: none; }
+}
 
 /* ── Botones ─────────────────────────────────────────────────────────────── */
 

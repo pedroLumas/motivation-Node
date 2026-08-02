@@ -76,9 +76,21 @@
 
   function key(id, kind) { return id + ':' + (kind || 'full'); }
 
+  var quotaHit = false;
+
   function put(id, kind, blob) {
     if (!db) { memory.set(key(id, kind), blob); return Promise.resolve(); }
-    return idbPut(key(id, kind), blob);
+    return idbPut(key(id, kind), blob).catch(function (err) {
+      /* Quedarse sin espacio a mitad de subir 200 fotos es un fallo realista y
+         hay que decirlo con algo accionable: el mensaje por defecto del
+         navegador («QuotaExceededError») no le dice nada a un tendero. */
+      var name = err && err.name;
+      if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+        quotaHit = true;
+        throw new Error('SIN_ESPACIO');
+      }
+      throw err;
+    });
   }
 
   function get(id, kind) {
@@ -125,7 +137,7 @@
    * rayas finas y en la trama del tejido, que es exactamente lo que el comprador
    * mira. Bajar de dos en dos lo evita.
    */
-  function scaleTo(bitmap, maxEdge, mime, quality) {
+  function scaleTo(bitmap, maxEdge, mime, quality, wm) {
     var w = bitmap.width, h = bitmap.height;
     var scale = Math.min(1, maxEdge / Math.max(w, h));
     var tw = Math.max(1, Math.round(w * scale));
@@ -151,9 +163,64 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, tw, th);
+    stamp(ctx, tw, th, wm);
     return encode(cv, mime, quality).then(function (blob) {
       return { blob: blob, w: tw, h: th };
     });
+  }
+
+  /**
+   * Marca de agua sobre la foto.
+   *
+   * En el mayorista las fotos se copian constantemente: un competidor coge tu
+   * catálogo y revende tu género con TUS fotos. Estamparlas con el nombre de la
+   * tienda no lo impide, pero lo vuelve incómodo y deja rastro de quién es el
+   * dueño de la imagen.
+   *
+   * Se aplica al EXPORTAR, nunca al guardar: quemarla en el original sería
+   * destructivo e irreversible, y quien quite la marca de agua después se
+   * quedaría sin fotos.
+   */
+  function stamp(ctx2d, w, h, wm) {
+    if (!wm || !wm.enabled || !wm.text) return;
+    var size = Math.max(9, Math.round(Math.min(w, h) * (wm.scale || 0.06)));
+    ctx2d.save();
+    ctx2d.globalAlpha = wm.opacity != null ? wm.opacity : 0.3;
+    ctx2d.font = '700 ' + size + 'px -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.strokeStyle = 'rgba(0,0,0,.4)';
+    ctx2d.lineWidth = Math.max(1, size / 12);
+    ctx2d.textBaseline = 'alphabetic';
+
+    if (wm.position === 'tile') {
+      // Repetida en diagonal: es la que de verdad estorba al que quiere recortarla.
+      var m = ctx2d.measureText(wm.text);
+      var stepX = m.width + size * 2.2;
+      var stepY = size * 3.4;
+      ctx2d.translate(w / 2, h / 2);
+      ctx2d.rotate(-Math.PI / 9);
+      ctx2d.translate(-w / 2, -h / 2);
+      for (var y = -h; y < h * 2; y += stepY) {
+        for (var x = -w; x < w * 2; x += stepX) {
+          ctx2d.strokeText(wm.text, x, y);
+          ctx2d.fillText(wm.text, x, y);
+        }
+      }
+      ctx2d.restore();
+      return;
+    }
+
+    var tw = ctx2d.measureText(wm.text).width;
+    var pad = Math.round(size * 0.7);
+    var px, py;
+    if (wm.position === 'bl') { px = pad; py = h - pad; }
+    else if (wm.position === 'tl') { px = pad; py = pad + size; }
+    else if (wm.position === 'tr') { px = w - tw - pad; py = pad + size; }
+    else if (wm.position === 'center') { px = (w - tw) / 2; py = (h + size) / 2; }
+    else { px = w - tw - pad; py = h - pad; }
+    ctx2d.strokeText(wm.text, px, py);
+    ctx2d.fillText(wm.text, px, py);
+    ctx2d.restore();
   }
 
   function blobToDataUrl(blob) {
@@ -209,6 +276,8 @@
     });
   }
 
+  var MAX_FILE = 30 * 1024 * 1024;   // 30 MB no es una foto de producto
+
   function isImage(file) {
     return file && /^image\//.test(file.type || '') && !/svg\+xml/.test(file.type);
   }
@@ -223,13 +292,19 @@
     var skipped = list.filter(function (f) { return !isImage(f); }).length;
     list = list.filter(isImage);
 
-    var out = [], dups = 0;
+    var out = [], dups = 0, failed = [];
     var chain = Promise.resolve();
     var pool = (assets || []).slice();
+    quotaHit = false;
 
     list.forEach(function (file, i) {
       chain = chain.then(function () {
+        if (quotaHit) { failed.push({ name: file.name, reason: 'SIN_ESPACIO' }); return; }
         if (onProgress) onProgress(i, list.length);
+        if (file.size > MAX_FILE) {
+          failed.push({ name: file.name, reason: 'DEMASIADO_GRANDE' });
+          return;
+        }
         return ingestBlob(file, file.name, pool).then(function (r) {
           if (r.duplicate) dups++;
           else pool.push(r.asset);
@@ -237,14 +312,20 @@
           // Devolvemos el hilo al navegador para que la barra de progreso se pinte.
           return new Promise(function (res) { setTimeout(res, 0); });
         }).catch(function (err) {
-          console.warn('No se pudo procesar', file.name, err);
+          /* Una foto que falla no puede tirar el lote entero: se anota y se
+             sigue. Antes solo se escribia en la consola, donde el usuario no
+             mira nunca. */
+          failed.push({
+            name: file.name,
+            reason: err && err.message === 'SIN_ESPACIO' ? 'SIN_ESPACIO' : 'ILEGIBLE',
+          });
         });
       });
     });
 
     return chain.then(function () {
       if (onProgress) onProgress(list.length, list.length);
-      return { assets: out, duplicates: dups, skipped: skipped };
+      return { assets: out, duplicates: dups, skipped: skipped, failed: failed, quota: quotaHit };
     });
   }
 
@@ -334,6 +415,7 @@
     ingestFiles: ingestFiles,
     ingestBlob: ingestBlob,
     ingestSvg: ingestSvg,
+    stamp: stamp,
     put: put,
     get: get,
     acquire: acquire,
@@ -366,11 +448,11 @@
      * calidad al exportar: el archivo unico se ajusta al presupuesto de tamano
      * sin volver a pedir las fotos.
      */
-    reencode: function (id, maxEdge, quality) {
+    reencode: function (id, maxEdge, quality, wm) {
       return get(id, 'full').then(function (blob) {
         if (!blob) return null;
         return createImageBitmap(blob).then(function (bmp) {
-          return scaleTo(bmp, maxEdge, encodeMime, quality).then(function (r) {
+          return scaleTo(bmp, maxEdge, encodeMime, quality, wm).then(function (r) {
             bmp.close && bmp.close();
             return r.blob;
           });

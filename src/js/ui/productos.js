@@ -15,6 +15,7 @@
 
   var filterCat = '';
   var query = '';
+  var selected = new Set();
 
   // ── Rejilla ─────────────────────────────────────────────────────────────
 
@@ -40,13 +41,46 @@
 
     var bar = h('div', { style: { display: 'flex', gap: '9px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' } }, [
       h('button.ls-btn.ls-btn--primary', { onclick: function () { addProduct(host); } }, '+ ' + t('prod.new')),
+      h('button.ls-btn', { onclick: function () { importModal(host); } }, '⇪ ' + t('imp.title')),
       U.input({
         placeholder: t('prod.search'), value: query,
         onInput: function (v) { query = v.trim().toLowerCase(); render(host); },
       }),
     ]);
-    bar.lastChild.style.maxWidth = '240px';
+    bar.lastChild.style.maxWidth = '220px';
     host.appendChild(bar);
+
+    // Barra de selección. Solo aparece cuando hay algo marcado, para no robar
+    // sitio en el uso normal.
+    if (selected.size) {
+      host.appendChild(h('div.ls-bulkbar.glass', [
+        h('strong', t('bulk.count', { n: selected.size })),
+        h('button.ls-btn.ls-btn--sm', { onclick: function () { bulkModal(host); } }, t('bulk.edit')),
+        h('button.ls-btn.ls-btn--sm', {
+          onclick: function () {
+            shown.forEach(function (x) { selected.add(x.id); });
+            render(host);
+          },
+        }, t('bulk.all')),
+        h('button.ls-btn.ls-btn--sm.ls-btn--danger', {
+          onclick: function () {
+            U.confirm(t('bulk.askDelete', { n: selected.size }), t('ask.irreversible'), { danger: true })
+              .then(function (yes) {
+                if (!yes) return;
+                p.products = p.products.filter(function (x) { return !selected.has(x.id); });
+                selected.clear();
+                LS.media.gc(p);
+                LS.store.touch('products');
+                render(host);
+              });
+          },
+        }, t('act.delete')),
+        h('button.ls-btn.ls-btn--sm.ls-btn--ghost', {
+          style: { marginLeft: 'auto' },
+          onclick: function () { selected.clear(); render(host); },
+        }, t('bulk.clear')),
+      ]));
+    }
 
     if (p.categories.length) {
       host.appendChild(h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' } },
@@ -103,8 +137,19 @@
     });
     if (!prod.active) flags.push(h('span.ls-prod-flag', { style: { background: 'rgba(0,0,0,.7)' } }, '👁'));
 
-    var el = h('article.ls-prod.glass', { draggable: 'true', 'data-id': prod.id }, [
+    var check = h('button.ls-prod-check' + (selected.has(prod.id) ? '.is-on' : ''), {
+      title: t('bulk.select'),
+      onclick: function (e) {
+        e.stopPropagation();
+        if (selected.has(prod.id)) selected.delete(prod.id); else selected.add(prod.id);
+        render(host);
+      },
+    }, selected.has(prod.id) ? '✓' : '');
+
+    var el = h('article.ls-prod.glass' + (selected.has(prod.id) ? '.is-sel' : ''),
+      { draggable: 'true', 'data-id': prod.id }, [
       img,
+      check,
       flags.length ? h('div.ls-prod-flags', flags) : null,
       h('span.ls-prod-drag', '⠿'),
       h('div.ls-prod-body', [
@@ -116,10 +161,249 @@
       ]),
     ]);
     el.addEventListener('click', function (e) {
-      if (e.target.closest('.ls-prod-drag')) return;
+      if (e.target.closest('.ls-prod-drag') || e.target.closest('.ls-prod-check')) return;
+      // Con algo ya seleccionado, o con Ctrl/Cmd, el clic marca en vez de abrir:
+      // es lo que espera cualquiera que haya usado un gestor de archivos.
+      if (selected.size || e.metaKey || e.ctrlKey) {
+        if (selected.has(prod.id)) selected.delete(prod.id); else selected.add(prod.id);
+        return render(host);
+      }
       editProduct(prod, host);
     });
     return el;
+  }
+
+  // ── Edición por lotes ───────────────────────────────────────────────────
+
+  /**
+   * Cambia de golpe lo mismo en muchas prendas.
+   * Con 200 referencias, poner la temporada una a una son 200 clics. Solo se
+   * aplican los campos que el usuario activa: si no, un cambio de categoría
+   * borraría de paso los precios.
+   */
+  function bulkModal(host) {
+    var p = LS.store.project;
+    var targets = p.products.filter(function (x) { return selected.has(x.id); });
+    var on = {};
+    var val = { pricePct: 0 };
+
+    function fieldRow(key, labelText, control) {
+      var chk = h('input', {
+        type: 'checkbox',
+        onchange: function (e) { on[key] = e.target.checked; },
+      });
+      return h('div', {
+        style: { display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '11px' },
+      }, [
+        chk,
+        h('span', { style: { flex: '0 0 130px', fontSize: '12.5px' } }, labelText),
+        h('span', { style: { flex: '1', minWidth: '0' } }, control),
+      ]);
+    }
+
+    var body = h('div', [
+      h('p', { style: { margin: '0 0 14px', color: 'var(--ls-fg-dim)', fontSize: '13px' } },
+        t('bulk.help', { n: targets.length })),
+
+      fieldRow('cat', t('prod.cat'), U.select({
+        value: '', options: [{ value: '', label: '—' }].concat(p.categories.map(function (c) {
+          return { value: c.id, label: L(c.name, p.shop.langs.default) };
+        })),
+        onChange: function (v) { val.cat = v; },
+      })),
+      fieldRow('curve', t('prod.curve'), U.select({
+        value: '', options: [{ value: '', label: '—' }].concat(p.sizeCurves.map(function (c) {
+          return { value: c.id, label: c.label };
+        })),
+        onChange: function (v) { val.curve = v; },
+      })),
+      fieldRow('season', t('prod.season'), U.input({
+        placeholder: 'PV26', onInput: function (v) { val.season = v; },
+      })),
+      fieldRow('gender', t('prod.gender'), U.select({
+        value: 'women',
+        options: ['women', 'men', 'unisex', 'kids'].map(function (g) {
+          return { value: g, label: t('gender.' + g) };
+        }),
+        onChange: function (v) { val.gender = v; },
+      })),
+      fieldRow('stock', t('prod.stock'), U.select({
+        value: 'in',
+        options: ['in', 'low', 'out', 'preorder'].map(function (s) {
+          return { value: s, label: t('stock.' + s) };
+        }),
+        onChange: function (v) { val.stock = v; },
+      })),
+      fieldRow('active', t('prod.active'), U.select({
+        value: '1',
+        options: [{ value: '1', label: t('bulk.visible') }, { value: '0', label: t('bulk.hidden') }],
+        onChange: function (v) { val.active = v === '1'; },
+      })),
+      fieldRow('badges', t('prod.badges'), U.select({
+        value: '',
+        options: [{ value: '', label: t('none') }].concat(['new', 'sale', 'top'].map(function (b) {
+          return { value: b, label: t('badge.' + b) };
+        })),
+        onChange: function (v) { val.badge = v; },
+      })),
+      fieldRow('pricePct', t('bulk.pricePct'), U.input({
+        type: 'number', step: '0.5', value: '0',
+        onInput: function (v) { val.pricePct = Number(v) || 0; },
+      })),
+      h('p', { style: { margin: '4px 0 0', color: 'var(--ls-fg-faint)', fontSize: '11.5px' } },
+        t('bulk.pricePct.hint')),
+    ]);
+
+    U.modal({
+      title: t('bulk.edit'),
+      body: body,
+      actions: [
+        { label: t('act.cancel') },
+        {
+          label: t('act.apply'), primary: true,
+          fn: function () {
+            targets.forEach(function (prod) {
+              if (on.cat && val.cat) prod.categoryIds = [val.cat];
+              if (on.curve && val.curve) {
+                prod.sizeCurveId = val.curve;
+                var cv = p.sizeCurves.filter(function (c) { return c.id === val.curve; })[0];
+                if (cv) prod.packUnits = cv.totalUnits;
+              }
+              if (on.season) prod.season = val.season || '';
+              if (on.gender) prod.gender = val.gender;
+              if (on.stock) prod.stock = val.stock;
+              if (on.active) prod.active = val.active;
+              if (on.badges) prod.badges = val.badge ? [val.badge] : [];
+              if (on.pricePct && val.pricePct) {
+                var f = 1 + val.pricePct / 100;
+                ['perPack', 'perUnit', 'rrp'].forEach(function (k) {
+                  if (prod.price[k] != null) {
+                    prod.price[k] = Math.round(Number(prod.price[k]) * f * 100) / 100;
+                  }
+                });
+              }
+              prod.updatedAt = Date.now();
+            });
+            LS.store.touch('products');
+            U.toast(t('bulk.done', { n: targets.length }));
+            selected.clear();
+            render(host);
+          },
+        },
+      ],
+    });
+  }
+
+  // ── Importar desde CSV ──────────────────────────────────────────────────
+
+  function importModal(host) {
+    var p = LS.store.project;
+    var report = h('div');
+    var pending = null;
+
+    function analyse(text) {
+      var rows = LS.csv.parse(text);
+      var res = LS.csv.toProducts(rows, p);
+      pending = res;
+      report.innerHTML = '';
+
+      if (res.errors.length) {
+        res.errors.forEach(function (e) {
+          report.appendChild(h('div.ls-audit-row', { 'data-lvl': 'err' }, [
+            h('span.ls-audit-ico', '✕'),
+            h('span.ls-audit-txt', e.msg),
+          ]));
+        });
+        pending = null;
+        return;
+      }
+
+      var lines = [
+        [t('imp.willCreate', { n: res.created }), 'ok'],
+        [t('imp.willUpdate', { n: res.updated }), res.updated ? 'warn' : 'ok'],
+      ];
+      if (res.newCategories.length) lines.push([t('imp.newCats', { n: res.newCategories.length }), 'ok']);
+      if (res.newCurves.length) lines.push([t('imp.newCurves', { n: res.newCurves.length }), 'ok']);
+      if (res.newColors.length) lines.push([t('imp.newColors', { n: res.newColors.length }), 'ok']);
+
+      lines.forEach(function (l) {
+        report.appendChild(h('div.ls-audit-row', { 'data-lvl': l[1] }, [
+          h('span.ls-audit-ico', l[1] === 'ok' ? '✓' : '!'),
+          h('span.ls-audit-txt', l[0]),
+        ]));
+      });
+      res.warnings.slice(0, 12).forEach(function (w) {
+        report.appendChild(h('div.ls-audit-row', { 'data-lvl': 'warn' }, [
+          h('span.ls-audit-ico', '!'),
+          h('span.ls-audit-txt', t('imp.row', { n: w.row }) + ' — ' + w.msg),
+        ]));
+      });
+      if (res.warnings.length > 12) {
+        report.appendChild(h('p', { style: { color: 'var(--ls-fg-faint)', fontSize: '12px' } },
+          t('imp.moreWarnings', { n: res.warnings.length - 12 })));
+      }
+    }
+
+    var drop = h('div.ls-empty', {
+      style: { cursor: 'pointer', marginBottom: '14px' },
+      onclick: function () { pick(); },
+    }, [
+      h('div', { style: { fontSize: '26px', marginBottom: '6px' } }, '⇪'),
+      h('div', t('imp.drop')),
+    ]);
+
+    function pick() {
+      var inp = h('input', { type: 'file', accept: '.csv,.txt,text/csv', style: { display: 'none' } });
+      document.body.appendChild(inp);
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        inp.remove();
+        if (!f) return;
+        f.text().then(function (txt) {
+          drop.querySelector('div:last-child').textContent = f.name;
+          analyse(txt);
+        }).catch(function (e) { U.toast(String(e.message || e), 'error'); });
+      });
+      inp.click();
+    }
+
+    U.modal({
+      title: t('imp.title'),
+      wide: true,
+      body: h('div', [
+        h('p', { style: { margin: '0 0 12px', color: 'var(--ls-fg-dim)', fontSize: '13px' } }, t('imp.help')),
+        h('button.ls-btn.ls-btn--sm', {
+          style: { marginBottom: '14px' },
+          onclick: function () {
+            LS.exporter.download(
+              new Blob([LS.csv.template()], { type: 'text/csv;charset=utf-8' }),
+              'plantilla-liquidstand.csv'
+            );
+          },
+        }, '↓ ' + t('imp.template')),
+        drop,
+        report,
+      ]),
+      actions: [
+        { label: t('act.cancel') },
+        {
+          label: t('imp.go'), primary: true,
+          fn: function () {
+            if (!pending) { U.toast(t('imp.pick'), 'warn'); return false; }
+            var caps = LS.license.caps;
+            if (p.products.length + pending.created > caps.maxProducts) {
+              U.toast(t('lic.limitProducts', { n: caps.maxProducts }), 'warn',
+                      { label: t('act.unlock'), fn: function () { LS.ui.licenseModal(); } });
+              return false;
+            }
+            LS.csv.apply(p, pending);
+            LS.store.touch('products');
+            U.toast(t('imp.done', { c: pending.created, u: pending.updated }));
+            render(host);
+          },
+        },
+      ],
+    });
   }
 
   function addProduct(host) {
@@ -426,6 +710,17 @@
       if (r.assets.length) U.toast(t('media.added', { n: r.assets.length }));
       if (r.duplicates) U.toast(t('media.dup', { n: r.duplicates }), 'warn');
       if (r.skipped) U.toast(t('media.tooMany', { n: r.skipped }), 'warn');
+      /* Los fallos por archivo se cuentan y se explican. Antes solo iban a la
+         consola, donde un tendero no mira jamás: se quedaba sin la foto y sin
+         saber por qué. */
+      if (r.quota) {
+        U.toast(t('media.noSpace'), 'error', { label: t('exp.bundle'), fn: function () { LS.ui.goto('export'); } });
+      } else if (r.failed && r.failed.length) {
+        var big = r.failed.filter(function (f) { return f.reason === 'DEMASIADO_GRANDE'; }).length;
+        var bad = r.failed.length - big;
+        if (big) U.toast(t('media.tooBig', { n: big }), 'warn');
+        if (bad) U.toast(t('media.unreadable', { n: bad }), 'warn');
+      }
       if (done) done();
     }).catch(function (e) {
       U.busy(false);

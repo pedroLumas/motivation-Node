@@ -44,6 +44,7 @@ const JS_FILES = [
   'js/sha256.js',
   'js/i18n.js',
   'js/model.js',
+  'js/csv.js',
   'js/media.js',
   'js/store.js',
   'js/theme.js',

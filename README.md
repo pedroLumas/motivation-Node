@@ -62,7 +62,7 @@ ofuscación.
 
 | Nivel | Precio | Incluye |
 |---|---|---|
-| Demostración | — | 8 productos, 2 categorías, 1 idioma, archivo único con marca de agua |
+| Demostración | — | 20 productos, 8 categorías, 1 idioma, archivo único con marca de agua |
 | Básico | 149 € | Ilimitado, 1 idioma, web con portada y categorías |
 | Pro | 299 € | + ES/ZH/EN + una página por producto (lo que de verdad posiciona) |
 | Marca | 490 € | + sin la mención a Liquidstand en el pie |
@@ -93,6 +93,7 @@ src/
     theme.js          presets y themeToCss()
     license.js        validación offline
     zip.js            escritor y lector ZIP
+    csv.js            importación masiva desde Excel
     seo.js            JSON-LD, sitemap, robots y auditoría
     render.js         renderizador del catálogo
     exporter.js       las cuatro exportaciones
@@ -118,10 +119,20 @@ rutas relativas para el sitio, data URIs para el archivo único. Si hubiera dos
 implementaciones, divergirían a la tercera semana y el cliente vería una cosa en la vista
 previa y otra en lo que sube.
 
-**El cristal de verdad solo en cuatro sitios.** `backdrop-filter` sobre 200 tarjetas deja
-un portátil de tienda por debajo de 10 fps. Las tarjetas llevan cristal falso (fondo
-translúcido + borde con degradado + brillo interior) y el desenfoque real se reserva para
-la cabecera, la barra de filtros, el visor y los paneles.
+**El cristal, por capas.** Un cristal creíble necesita cuatro cosas, no una: desenfoque
+del fondo, tinte propio, canto especular y grano. Encima de eso, `.c-glass::after` monta un
+**canto refractante**: un anillo con su propio `backdrop-filter`, recortado con
+`mask-composite: exclude`, que desenfoca y aclara más justo en el filo, como el vidrio real.
+El reflejo sigue al puntero mediante `--mx`/`--my`, declaradas con `@property` para que
+puedan *interpolarse* (sin eso el brillo salta en vez de deslizarse) y animadas en un
+barrido al pasar por encima.
+
+**Pero el cristal de verdad solo en cuatro sitios.** `backdrop-filter` sobre 200 tarjetas
+deja un portátil de tienda por debajo de 10 fps. Las tarjetas llevan cristal falso y el
+desenfoque real se reserva para la cabecera, la barra de filtros, el visor y los paneles.
+El seguimiento del puntero es una sola escucha delegada que ilumina un elemento cada vez,
+agrupada en `requestAnimationFrame`, y limitada a punteros finos: en táctil el «hover» se
+queda pegado tras el toque.
 
 **Los precios van cifrados, no ocultos con CSS.** `display:none` es teatro: el competidor
 abre el código fuente. Los importes se cifran con una clave derivada del código
@@ -136,10 +147,27 @@ preset × esquema.
 
 ---
 
+## Qué sabe hacer
+
+**Crear.** Importación masiva desde el Excel que el mayorista ya tiene: `csv.js` traga
+punto y coma, decimales con coma, miles con punto y el BOM que antepone Excel, reconoce
+alias de columna en tres idiomas y crea de paso las categorías, curvas y colores que
+falten. Reimportar el mismo archivo **actualiza y conserva las fotos**, que es el caso real
+de «cambio precios y lo vuelvo a subir». También se pueden soltar 200 fotos de golpe: si el
+nombre lleva la referencia (`VF-1042_2.jpg`), cada una cae en su prenda. Y hay selección
+múltiple con edición por lotes, incluida una subida o bajada de precios en porcentaje.
+
+**Personalizar.** Ocho estilos de partida más los que el cliente guarde como suyos;
+tipografía de titulares y de texto por separado; tres disposiciones de tarjeta (texto
+debajo, superpuesto o mínimo); control del canto, el reflejo y el destello del cristal; y
+marca de agua sobre las fotos al exportar —solo al exportar: quemarla en el original sería
+irreversible— con posición, tamaño, transparencia y modo repetido en diagonal.
+
 ## Pruebas
 
 ```bash
 npm run test:zip      # conformidad del ZIP contra unzip, zipinfo y python zipfile
+npm run test:csv      # importación: formatos de Excel español, curvas, alias, errores
 npm run test:smoke    # el editor arranca desde file:// sin errores
 npm run test:e2e      # licencia, exportaciones, SEO, contraste y capturas
 npm run probe         # qué APIs hay disponibles bajo file://
@@ -148,6 +176,11 @@ npm run probe         # qué APIs hay disponibles bajo file://
 La prueba que más vale de todas es la de **cero peticiones externas**: se aplica al
 editor, al sitio exportado y al archivo único. Es la regresión que arruinaría una
 demostración en una nave sin wifi, y es trivial de automatizar.
+
+También se comprueba que las **333 claves de interfaz existen en los tres idiomas**: una
+que falte no rompe nada, cae al español y pasa desapercibida hasta que un cliente chino se
+encuentra media herramienta en un idioma que no lee, que es justo el diferencial del
+producto.
 
 El ZIP se valida con extractores de verdad, no con el propio lector: `unzip -t`,
 `zipinfo -v` y `zipfile.testzip()` de Python, incluyendo archivos de 0 bytes, nombres

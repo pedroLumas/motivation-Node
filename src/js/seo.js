@@ -320,6 +320,20 @@
     if (noRef.length) add('warn', 5, noRef.length + ' productos sin referencia', 'La referencia es lo que el comprador dicta al hacer el pedido.', 'products');
     else if (actives.length) add('ok', 5, 'Todas las referencias puestas', '', 'products');
 
+    var refCount = {};
+    actives.forEach(function (p) {
+      if (!p.ref) return;
+      var k = String(p.ref).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      refCount[k] = (refCount[k] || 0) + 1;
+    });
+    var dupRefs = Object.keys(refCount).filter(function (k) { return refCount[k] > 1; });
+    if (dupRefs.length) {
+      add('err', 6, dupRefs.length + ' referencias repetidas (' + dupRefs.slice(0, 3).join(', ') + ')',
+          'Dos prendas con la misma referencia se pisan en la web y el comprador no sabe cuál está pidiendo.', 'products');
+    } else if (actives.length) {
+      add('ok', 6, 'No hay referencias repetidas', '', 'products');
+    }
+
     var noName = actives.filter(function (p) { return !L(p.name, dl); });
     if (noName.length) add('err', 7, noName.length + ' productos sin nombre', 'Sin nombre no hay título de página ni resultado en Google.', 'products');
     else if (actives.length) add('ok', 7, 'Todos los productos tienen nombre', '', 'products');

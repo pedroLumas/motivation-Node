@@ -27,6 +27,64 @@
     ]));
 
     // ── Presets ───────────────────────────────────────────────────────────
+    /* Estilos guardados por el cliente. Una tienda que ya ha afinado su look no
+       debería tener que rehacerlo en el siguiente catálogo. */
+    var mine = (p.presets || []).map(function (up) {
+      return h('button.ls-preset' + (p.theme.preset === up.id ? '.is-on' : ''), {
+        onclick: function () {
+          p.theme = LS.theme.normalize(JSON.parse(JSON.stringify(up.theme)));
+          p.theme.preset = up.id;
+          LS.store.touch('theme');
+          render(host);
+        },
+      }, [
+        h('span.ls-preset-sw', { style: { background: swatchOf(up.theme) } }),
+        h('span.ls-preset-nm', [
+          up.name,
+          h('span', {
+            style: { float: 'right', opacity: '.55' },
+            title: t('act.delete'),
+            onclick: function (e) {
+              e.stopPropagation();
+              p.presets = p.presets.filter(function (x) { return x.id !== up.id; });
+              LS.store.touch('theme');
+              render(host);
+            },
+          }, '✕'),
+        ]),
+      ]);
+    });
+
+    host.appendChild(U.section(t('des.myPresets'), null, [
+      mine.length ? h('div.ls-presets', mine) : h('div.ls-empty', t('des.noPresets')),
+      h('button.ls-btn.ls-btn--block', {
+        style: { marginTop: '10px' },
+        onclick: function () {
+          var input = U.input({ placeholder: t('des.presetName') });
+          U.modal({
+            title: t('des.savePreset'),
+            body: U.field(t('des.presetName'), input),
+            actions: [
+              { label: t('act.cancel') },
+              {
+                label: t('act.save'), primary: true,
+                fn: function () {
+                  var name = input.value.trim();
+                  if (!name) return false;
+                  var id = 'own_' + LS.model.slugify(name) + '_' + Math.random().toString(36).slice(2, 6);
+                  p.presets.push({ id: id, name: name, theme: JSON.parse(JSON.stringify(p.theme)) });
+                  p.theme.preset = id;
+                  LS.store.touch('theme');
+                  U.toast(t('des.presetSaved', { name: name }));
+                  render(host);
+                },
+              },
+            ],
+          });
+        },
+      }, '+ ' + t('des.savePreset')),
+    ]));
+
     host.appendChild(U.section(t('des.presets'), null, [
       h('div.ls-presets', Object.keys(LS.theme.PRESETS).map(function (id) {
         var def = LS.theme.PRESETS[id];
@@ -111,11 +169,30 @@
         label: t('des.grain'), min: 0, max: 100, value: Math.round(g.grain * 100), suffix: '%',
         onInput: function (v) { g.grain = v / 100; touch('grain'); },
       }),
+      U.slider({
+        label: t('des.lens'), hint: t('des.lens.hint'),
+        min: 0, max: 100, value: Math.round(g.lens * 100), suffix: '%',
+        onInput: function (v) { g.lens = v / 100; touch('lens'); },
+      }),
+      U.slider({
+        label: t('des.lensWidth'), min: 0, max: 6, step: 0.5, value: g.lensWidth, suffix: ' px',
+        format: function (v) { return Number(v).toFixed(1); },
+        onInput: function (v) { g.lensWidth = Number(v); touch('lensw'); },
+      }),
+      U.slider({
+        label: t('des.specular'), hint: t('des.specular.hint'),
+        min: 0, max: 100, value: Math.round(g.specular * 100), suffix: '%',
+        onInput: function (v) { g.specular = v / 100; touch('specular'); },
+      }),
       U.field(t('des.shadow'), h('div.ls-seg', ['none', 'soft', 'deep'].map(function (s) {
         return h('button.ls-seg-btn' + (g.shadow === s ? '.is-on' : ''), {
           onclick: function () { g.shadow = s; touch('shadow'); render(host); },
         }, t('shadow.' + s));
       }))),
+      U.switchBox({
+        label: t('des.sheen'), hint: t('des.sheen.hint'), value: g.sheen,
+        onChange: function (v) { g.sheen = v; touch('sheen'); },
+      }),
       U.switchBox({
         label: t('des.realBlur'), hint: t('des.realBlur.hint'), value: g.realBlurOnCards,
         onChange: function (v) { g.realBlurOnCards = v; touch('realblur'); },
@@ -159,13 +236,22 @@
     // ── Tipografia ────────────────────────────────────────────────────────
     var ty = th.typography;
     host.appendChild(U.section(t('des.sec.type'), null, [
-      U.field(t('des.font'), U.select({
-        value: ty.stack,
-        options: Object.keys(LS.theme.STACKS).map(function (k) {
-          return { value: k, label: LS.theme.STACKS[k].name };
-        }),
-        onChange: function (v) { ty.stack = v; touch('font'); },
-      })),
+      h('div.ls-grid-2', [
+        U.field(t('des.fontHead'), U.select({
+          value: ty.headStack || ty.stack,
+          options: Object.keys(LS.theme.STACKS).map(function (k) {
+            return { value: k, label: LS.theme.STACKS[k].name };
+          }),
+          onChange: function (v) { ty.headStack = v; touch('fonthead'); },
+        })),
+        U.field(t('des.fontBody'), U.select({
+          value: ty.stack,
+          options: Object.keys(LS.theme.STACKS).map(function (k) {
+            return { value: k, label: LS.theme.STACKS[k].name };
+          }),
+          onChange: function (v) { ty.stack = v; touch('font'); },
+        })),
+      ]),
       U.slider({
         label: t('des.baseSize'), min: 13, max: 20, value: ty.baseSize, suffix: ' px',
         onInput: function (v) { ty.baseSize = v; touch('fs'); },
@@ -202,6 +288,11 @@
           onclick: function () { ly.cardShape = s; touch('shape'); render(host); },
         }, t('shape.' + s));
       }))),
+      U.field(t('des.cardStyle'), h('div.ls-seg', ['below', 'overlay', 'minimal'].map(function (cs) {
+        return h('button.ls-seg-btn' + ((ly.cardStyle || 'below') === cs ? '.is-on' : ''), {
+          onclick: function () { ly.cardStyle = cs; touch('cardstyle'); render(host); },
+        }, t('cardstyle.' + cs));
+      }))),
       U.field(t('des.aspect'), h('div.ls-seg', Object.keys(LS.theme.RATIOS).map(function (r) {
         return h('button.ls-seg-btn' + (ly.imageAspect === r ? '.is-on' : ''), {
           onclick: function () { ly.imageAspect = r; touch('ratio'); render(host); },
@@ -211,6 +302,41 @@
         U.switchBox({ label: t('des.showPrices'), value: ly.showPrices, onChange: function (v) { ly.showPrices = v; touch('showprices'); } }),
         U.switchBox({ label: t('des.showCurve'), value: ly.showCurve, onChange: function (v) { ly.showCurve = v; touch('showcurve'); } }),
       ]),
+    ]));
+
+    // ── Marca de agua ─────────────────────────────────────────────────────
+    var wm = p.watermark;
+    host.appendChild(U.section(t('wm.title'), t('wm.sub'), [
+      U.switchBox({
+        label: t('wm.enabled'), value: wm.enabled,
+        onChange: function (v) {
+          wm.enabled = v;
+          if (v && !wm.text) wm.text = p.shop.name || '';
+          LS.store.touch('watermark');
+          render(host);
+        },
+      }),
+      wm.enabled ? h('div', { style: { marginTop: '12px' } }, [
+        U.field(t('wm.text'), U.input({
+          value: wm.text, placeholder: p.shop.name,
+          onInput: function (v) { wm.text = v; LS.store.touch('watermark', 'wm.text'); },
+        })),
+        U.field(t('wm.position'), h('div.ls-seg', ['br', 'bl', 'tr', 'tl', 'center', 'tile'].map(function (pos) {
+          return h('button.ls-seg-btn' + (wm.position === pos ? '.is-on' : ''), {
+            onclick: function () { wm.position = pos; LS.store.touch('watermark'); render(host); },
+          }, t('wm.pos.' + pos));
+        }))),
+        U.slider({
+          label: t('wm.opacity'), min: 5, max: 90, value: Math.round(wm.opacity * 100), suffix: '%',
+          onInput: function (v) { wm.opacity = v / 100; LS.store.touch('watermark', 'wm.op'); },
+        }),
+        U.slider({
+          label: t('wm.size'), min: 2, max: 16, value: Math.round(wm.scale * 100),
+          format: function (v) { return v + '%'; },
+          onInput: function (v) { wm.scale = v / 100; LS.store.touch('watermark', 'wm.scale'); },
+        }),
+        h('p', { style: { margin: '0', color: 'var(--ls-fg-faint)', fontSize: '12px' } }, t('wm.note')),
+      ]) : null,
     ]));
 
     // ── Movimiento ────────────────────────────────────────────────────────
@@ -224,8 +350,10 @@
     ]));
   }
 
-  function swatchBg(id) {
-    var th = LS.theme.preset(id);
+  function swatchBg(id) { return swatchOf(LS.theme.preset(id)); }
+
+  function swatchOf(th) {
+    th = LS.theme.normalize(th);
     var b = th.background;
     if (b.kind === 'solid') return b.from;
     if (b.kind === 'mesh') {

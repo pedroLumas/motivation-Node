@@ -119,6 +119,17 @@
 
   // ── Sitio ───────────────────────────────────────────────────────────────
 
+  /* Una exportación en curso bloquea las demás: dos ZIP a la vez compiten por
+     la memoria y por el mismo canvas de recodificación, y el segundo saldría
+     con imágenes a medias. */
+  var running = false;
+
+  function guard(project, needProducts) {
+    if (running) return LS.i18n.t('exp.busy');
+    if (needProducts && !LS.model.productsOf(project).length) return LS.i18n.t('exp.empty');
+    return null;
+  }
+
   function exportSite(project, opts) {
     opts = opts || {};
     var onProgress = opts.onProgress || function () {};
@@ -126,6 +137,9 @@
     if (!LS.license.can('siteExport')) {
       return Promise.reject(new Error(LS.i18n.t('lic.needed')));
     }
+    var blocked = guard(project, true);
+    if (blocked) return Promise.reject(new Error(blocked));
+    running = true;
 
     var langs = activeLangs(project);
     var products = LS.model.productsOf(project);
@@ -179,11 +193,27 @@
     if (project.theme.background && project.theme.background.assetId) used[project.theme.background.assetId] = true;
 
     var ids = Object.keys(used);
+    var wm = project.watermark && project.watermark.enabled ? project.watermark : null;
     var chain = Promise.resolve();
     ids.forEach(function (id, i) {
       chain = chain.then(function () {
         onProgress(i / ids.length, 'img');
-        return Promise.all([LS.media.bytes(id, 'full'), LS.media.bytes(id, 'thumb')]).then(function (r) {
+        if (!wm) {
+          // Sin marca de agua se copian los bytes ya guardados: recodificar no
+          // aportaria nada y cuesta segundos por foto.
+          return Promise.all([LS.media.bytes(id, 'full'), LS.media.bytes(id, 'thumb')]).then(function (r) {
+            if (r[0]) entries.push({ name: 'assets/img/' + id + '.webp', data: r[0], compress: false });
+            if (r[1]) entries.push({ name: 'assets/img/' + id + '-thumb.webp', data: r[1], compress: false });
+          });
+        }
+        return Promise.all([
+          LS.media.reencode(id, LS.media.SIZES.full, 0.82, wm),
+          LS.media.reencode(id, LS.media.SIZES.thumb, 0.78, wm),
+        ]).then(function (blobs) {
+          return Promise.all(blobs.map(function (b) {
+            return b ? b.arrayBuffer().then(function (buf) { return new Uint8Array(buf); }) : null;
+          }));
+        }).then(function (r) {
           if (r[0]) entries.push({ name: 'assets/img/' + id + '.webp', data: r[0], compress: false });
           if (r[1]) entries.push({ name: 'assets/img/' + id + '-thumb.webp', data: r[1], compress: false });
         });
@@ -194,6 +224,7 @@
       onProgress(0.9, 'zip');
       return LS.zip.write(entries);
     }).then(function (blob) {
+      running = false;
       onProgress(1, 'done');
       return {
         blob: blob,
@@ -201,7 +232,7 @@
         images: ids.length,
         filename: (LS.model.slugify(project.shop.name) || 'catalogo') + '-web.zip',
       };
-    });
+    }).catch(function (e) { running = false; throw e; });
   }
 
   // ── Archivo unico ───────────────────────────────────────────────────────
@@ -211,6 +242,10 @@
     var onProgress = opts.onProgress || function () {};
     var quality = opts.quality != null ? opts.quality : 0.72;
     var budget = opts.budget != null ? opts.budget : SINGLE_BUDGET;
+
+    var blocked = guard(project, true);
+    if (blocked) return Promise.reject(new Error(blocked));
+    running = true;
 
     var langs = activeLangs(project);
     var products = LS.model.productsOf(project);
@@ -233,6 +268,7 @@
 
     var map = {};
     var seenKey = {};
+    var wmSingle = project.watermark && project.watermark.enabled ? project.watermark : null;
     var chain = Promise.resolve();
     need.forEach(function (n, i) {
       var k = n.id + ':' + n.kind;
@@ -240,7 +276,7 @@
       seenKey[k] = true;
       chain = chain.then(function () {
         onProgress(i / need.length, 'img');
-        return LS.media.reencode(n.id, n.edge, quality).then(function (blob) {
+        return LS.media.reencode(n.id, n.edge, quality, wmSingle).then(function (blob) {
           if (!blob) return;
           return new Promise(function (res) {
             var fr = new FileReader();
@@ -291,6 +327,7 @@
 
       var html = LS.render.indexPage(ctx);
       var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      running = false;
       onProgress(1, 'done');
       return {
         blob: blob,
@@ -299,7 +336,7 @@
         budget: budget,
         filename: (LS.model.slugify(project.shop.name) || 'catalogo') + '.html',
       };
-    });
+    }).catch(function (e) { running = false; throw e; });
   }
 
   /** Estimacion rapida del archivo unico, sin generarlo. */

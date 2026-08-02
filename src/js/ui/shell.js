@@ -438,23 +438,93 @@
     });
   }
 
-  /** Crea un producto por cada lote de fotos soltadas si no hay ninguno abierto. */
+  /**
+   * Reparte las fotos soltadas.
+   *
+   * Si los nombres de archivo llevan la referencia («VF-1042_2.jpg»), cada foto
+   * cae en su prenda: se pueden soltar las 200 de una tacada y quedan
+   * colocadas. Es la diferencia entre una tarde de trabajo y dos minutos.
+   * Si no hay referencias reconocibles, se comporta como antes y crea una sola
+   * prenda con todas las fotos, que es lo correcto al fotografiar un artículo.
+   */
   function onDropFiles(files) {
     var p = LS.store.project;
     var reason = LS.license.limitReason(p);
     if (reason) return U.toast(reason, 'warn', { label: t('act.unlock'), fn: licenseModal });
 
-    var prod = LS.model.newProduct({
-      order: p.products.length,
-      ref: 'REF-' + (1001 + p.products.length),
-      categoryIds: p.categories.length ? [p.categories[0].id] : [],
-      sizeCurveId: p.sizeCurves.length ? p.sizeCurves[0].id : null,
-      packUnits: p.sizeCurves.length ? p.sizeCurves[0].totalUnits : 8,
+    var grouped = LS.model.groupFilesByRef(files);
+    var tokens = Object.keys(grouped.groups);
+
+    var byRef = {};
+    p.products.forEach(function (prod) {
+      if (prod.ref) byRef[LS.model.refKey(prod.ref)] = prod;
     });
-    p.products.push(prod);
-    LS.panels.ingestPhotos(files, prod, function () {
+    var known = tokens.filter(function (tk) { return byRef[tk]; });
+
+    // Se usa el reparto solo si al menos una referencia existe de verdad o si
+    // hay varios grupos: con un único grupo desconocido es más probable que sea
+    // una sesión de fotos de una sola prenda.
+    var useGrouping = known.length > 0 || tokens.length > 1;
+    if (!useGrouping) {
+      var single = LS.model.newProduct({
+        order: p.products.length,
+        ref: nextFreeRef(p),
+        categoryIds: p.categories.length ? [p.categories[0].id] : [],
+        sizeCurveId: p.sizeCurves.length ? p.sizeCurves[0].id : null,
+        packUnits: p.sizeCurves.length ? p.sizeCurves[0].totalUnits : 8,
+      });
+      p.products.push(single);
+      return LS.panels.ingestPhotos(files, single, function () { goto('products'); });
+    }
+
+    var plan = [];
+    tokens.forEach(function (tk) {
+      var target = byRef[tk];
+      if (!target) {
+        target = LS.model.newProduct({
+          order: p.products.length + plan.length,
+          ref: tk,
+          categoryIds: p.categories.length ? [p.categories[0].id] : [],
+          sizeCurveId: p.sizeCurves.length ? p.sizeCurves[0].id : null,
+          packUnits: p.sizeCurves.length ? p.sizeCurves[0].totalUnits : 8,
+        });
+        p.products.push(target);
+      }
+      plan.push({ product: target, files: grouped.groups[tk] });
+    });
+    if (grouped.loose.length) {
+      var rest = LS.model.newProduct({
+        order: p.products.length,
+        ref: nextFreeRef(p),
+        categoryIds: p.categories.length ? [p.categories[0].id] : [],
+      });
+      p.products.push(rest);
+      plan.push({ product: rest, files: grouped.loose });
+    }
+
+    // Secuencial: en paralelo, decenas de decodificaciones simultáneas de fotos
+    // de móvil agotan la memoria de un portátil modesto.
+    var chain = Promise.resolve();
+    plan.forEach(function (step) {
+      chain = chain.then(function () {
+        return new Promise(function (done) {
+          LS.panels.ingestPhotos(step.files, step.product, done);
+        });
+      });
+    });
+    chain.then(function () {
       goto('products');
+      U.toast(t('media.matched', { n: plan.length, k: known.length }));
     });
+  }
+
+  /** Siguiente referencia libre con el patrón REF-1001. */
+  function nextFreeRef(p) {
+    var n = 1001;
+    var used = {};
+    p.products.forEach(function (x) { used[LS.model.refKey(x.ref)] = true; });
+    while (used['REF' + n]) n++;
+    return 'REF-' + n;
   }
 
   function saveStateLabel() {
