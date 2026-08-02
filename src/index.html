@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Liquidstand — Catálogos de moda</title>
+<!--@css-->
+</head>
+<body>
+
+<div class="ls-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="ls-top glass glass--bar">
+  <div class="ls-brand">
+    <svg class="ls-logo" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="lsg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#fff" stop-opacity=".35"/>
+        </linearGradient>
+      </defs>
+      <rect x="3" y="3" width="26" height="26" rx="9" fill="url(#lsg)" opacity=".22"/>
+      <rect x="3.75" y="3.75" width="24.5" height="24.5" rx="8.25" fill="none" stroke="url(#lsg)" stroke-width="1.5"/>
+      <path d="M11 9.5v10.2c0 1.6 1 2.4 2.7 2.4H21" fill="none" stroke="#fff" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="ls-brand-name">Liquidstand</span>
+    <span class="ls-badge" id="licenceBadge" data-i18n="demo.badge">DEMO</span>
+  </div>
+
+  <div class="ls-top-mid">
+    <input class="ls-project-name" id="projectName" aria-label="Nombre del proyecto" spellcheck="false">
+    <span class="ls-save-state" id="saveState"></span>
+  </div>
+
+  <div class="ls-top-actions">
+    <div class="ls-seg" role="group" aria-label="Idioma de la interfaz">
+      <button class="ls-seg-btn is-on" data-uilang="es">ES</button>
+      <button class="ls-seg-btn" data-uilang="zh">中文</button>
+      <button class="ls-seg-btn" data-uilang="en">EN</button>
+    </div>
+    <button class="ls-btn" id="btnNew"><span class="ls-btn-ico">✦</span><span class="ls-btn-lbl" data-i18n="act.new">Nuevo</span></button>
+    <button class="ls-btn" id="btnOpen"><span class="ls-btn-ico">📂</span><span class="ls-btn-lbl" data-i18n="act.open">Abrir</span></button>
+    <button class="ls-btn" id="btnSave"><span class="ls-btn-ico">💾</span><span class="ls-btn-lbl" data-i18n="act.save">Guardar</span></button>
+    <button class="ls-btn ls-btn--primary" id="btnExportTop"><span class="ls-btn-ico">📦</span><span class="ls-btn-lbl" data-i18n="act.export">Exportar</span></button>
+    <button class="ls-btn ls-btn--icon" id="btnPreviewToggle" title="Vista previa" aria-label="Vista previa">◧</button>
+  </div>
+</header>
+
+<div class="ls-main">
+  <nav class="ls-nav glass" id="nav" aria-label="Secciones"></nav>
+
+  <section class="ls-panel" id="panel" tabindex="-1"></section>
+
+  <aside class="ls-preview" id="previewPane">
+    <div class="ls-preview-bar glass glass--bar">
+      <div class="ls-seg" role="group" aria-label="Tamaño de vista previa">
+        <button class="ls-seg-btn" data-device="mobile" title="Móvil">▯</button>
+        <button class="ls-seg-btn" data-device="tablet" title="Tablet">▭</button>
+        <button class="ls-seg-btn is-on" data-device="desktop" title="Escritorio">▬</button>
+      </div>
+      <div class="ls-seg" role="group" aria-label="Idioma del catálogo" id="previewLangs"></div>
+      <button class="ls-btn ls-btn--sm" id="btnRefreshPreview" title="Actualizar">↻</button>
+    </div>
+    <div class="ls-preview-stage" id="previewStage">
+      <iframe id="previewFrame" title="Vista previa del catálogo" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </aside>
+</div>
+
+<div class="ls-toasts" id="toasts" aria-live="polite"></div>
+<div class="ls-modal-root" id="modalRoot"></div>
+<div class="ls-drop" id="dropOverlay" hidden><div class="ls-drop-inner glass"><span data-i18n="media.drop">Suelta las fotos aquí</span></div></div>
+<div class="ls-busy" id="busy" hidden><div class="glass ls-busy-card"><div class="ls-spin"></div><p id="busyText"></p><div class="ls-bar"><i id="busyBar"></i></div></div></div>
+
+<!--@js-->
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "liquidstand",
+  "version": "1.0.0",
+  "description": "Generador de catalogos liquid glass para moda mayorista. 100% navegador, sin servidor, sin dependencias.",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "test": "node build.js && node tests/zip.test.mjs && node tests/csv.test.mjs && node tests/smoke.mjs && node tests/e2e.mjs",
+    "test:zip": "node tests/zip.test.mjs",
+    "test:smoke": "node build.js && node tests/smoke.mjs",
+    "test:e2e": "node build.js && node tests/e2e.mjs",
+    "probe": "node tests/probe.mjs",
+    "test:csv": "node tests/csv.test.mjs"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}

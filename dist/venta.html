@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquidstand · Catálogos web para mayoristas de moda</title>
+<meta name="description" content="Tu catálogo de moda mayorista en internet, en una tarde. Sitio web optimizado para Google y catálogo para WhatsApp. Pago único, sin cuotas.">
+<style>
+  :root {
+    color-scheme: dark;
+    --acc: #d4467d;
+    --acc2: #7c8cff;
+    --fg: #f2f3f8;
+    --dim: rgba(242,243,248,.72);
+    --faint: rgba(242,243,248,.45);
+    --glass: rgba(255,255,255,.07);
+    --edge: rgba(255,255,255,.13);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--fg);
+    background: #080b16;
+    -webkit-font-smoothing: antialiased;
+  }
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden;
+        background: radial-gradient(120% 110% at 50% 0%, #17203c, #080b16 60%); }
+  .bg i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; display: block; }
+  .bg i:nth-child(1) { width: 44vw; height: 44vw; top: -12vw; left: -6vw; background: radial-gradient(circle, #d4467d, transparent 68%); }
+  .bg i:nth-child(2) { width: 40vw; height: 40vw; top: 30vh; right: -10vw; background: radial-gradient(circle, #4a5cff, transparent 68%); }
+  .wrap { width: min(1080px, 100% - 2.5rem); margin-inline: auto; }
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03) 50%, rgba(255,255,255,.05));
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px var(--edge),
+                0 20px 50px -22px rgba(0,0,0,.7);
+  }
+  header { padding: 1.1rem 0; }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.1rem; letter-spacing: -.02em; }
+  .logo { width: 30px; height: 30px; border-radius: 9px;
+          background: linear-gradient(140deg, var(--acc), var(--acc2)); display: grid; place-items: center;
+          font-weight: 800; font-size: 1rem; }
+  h1 { font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 1rem; }
+  h2 { font-size: clamp(1.4rem, 3vw, 2rem); letter-spacing: -.02em; margin: 0 0 .6rem; }
+  h3 { font-size: 1.05rem; margin: 0 0 .3rem; }
+  .lede { font-size: clamp(1.02rem, 2vw, 1.2rem); color: var(--dim); max-width: 56ch; margin: 0 0 1.6rem; }
+  section { padding: clamp(2.4rem, 6vw, 4.5rem) 0; }
+  .hero { padding-top: clamp(1.5rem, 4vw, 3rem); }
+  .grid { display: grid; gap: 1rem; }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { padding: 1.5rem; }
+  .card p { color: var(--dim); margin: 0; font-size: .95rem; }
+  .ico { font-size: 1.7rem; display: block; margin-bottom: .6rem; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 48px; padding: 0 1.5rem; border: 0; border-radius: 12px;
+    background: linear-gradient(180deg, #e0578c, #b93768); color: #fff;
+    font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+    box-shadow: 0 10px 26px -10px rgba(212,70,125,.7);
+  }
+  .btn.ghost { background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); }
+  .cta { display: flex; gap: .8rem; flex-wrap: wrap; }
+  .price-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); align-items: start; }
+  .price { padding: 1.7rem 1.5rem; position: relative; }
+  .price.feat { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 2px var(--acc),
+                            0 24px 60px -22px rgba(212,70,125,.55); }
+  .tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+         padding: .25rem .8rem; border-radius: 99px; background: var(--acc); color: #fff;
+         font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .amount { font-size: 2.6rem; font-weight: 750; letter-spacing: -.03em; margin: .3rem 0 .1rem; }
+  .once { color: var(--faint); font-size: .84rem; margin-bottom: 1.1rem; }
+  ul.feats { list-style: none; padding: 0; margin: 0 0 1.3rem; }
+  ul.feats li { padding: .34rem 0 .34rem 1.5rem; position: relative; font-size: .92rem; color: var(--dim); }
+  ul.feats li::before { content: '✓'; position: absolute; left: 0; color: var(--acc); font-weight: 700; }
+  ul.feats li.no { color: var(--faint); }
+  ul.feats li.no::before { content: '—'; color: var(--faint); }
+  .steps { counter-reset: s; display: grid; gap: .8rem; }
+  .step { display: flex; gap: 1rem; align-items: flex-start; padding: 1.1rem 1.3rem; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--acc); color: #fff; display: grid; place-items: center;
+    font-weight: 750; font-size: .9rem;
+  }
+  .faq details { padding: 1.1rem 1.3rem; margin-bottom: .7rem; }
+  .faq summary { cursor: pointer; font-weight: 620; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; float: right; color: var(--acc); font-weight: 700; }
+  .faq details[open] summary::after { content: '−'; }
+  .faq p { color: var(--dim); margin: .7rem 0 0; font-size: .94rem; }
+  footer { padding: 2rem 0 3rem; color: var(--faint); font-size: .84rem; }
+  .note { color: var(--faint); font-size: .84rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i></div>
+
+<header>
+  <div class="wrap brand">
+    <span class="logo">L</span> Liquidstand
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Tu catálogo en internet.<br>Hoy, no el mes que viene.</h1>
+    <p class="lede">
+      Liquidstand convierte tus fotos y tus referencias en una web preparada para salir en Google
+      y en un catálogo que mandas por WhatsApp. Sin cuotas, sin programadores y sin depender de nadie.
+    </p>
+    <div class="cta">
+      <a class="btn" href="liquidstand.html">Probar la demostración</a>
+      <a class="btn ghost" href="#precios">Ver precios</a>
+    </div>
+    <p class="note">Funciona sin internet. Se abre haciendo doble clic. Nada se sube a ningún servidor.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>El problema que resuelve</h2>
+    <p class="lede">
+      Ahora mismo enseñas la ropa con fotos sueltas por WhatsApp. Cuando un comprador nuevo busca
+      «mayorista vestidos Fuenlabrada» en Google, encuentra a tu vecino de nave. No porque tenga
+      mejor género, sino porque tiene una web.
+    </p>
+    <div class="grid g3">
+      <div class="card glass">
+        <span class="ico">🌐</span>
+        <h3>Una web que posiciona</h3>
+        <p>Una página por cada prenda, con su ficha, su texto y sus datos para Google.
+           Sitemap, hreflang y datos estructurados incluidos. Súbela a cualquier hosting.</p>
+      </div>
+      <div class="card glass">
+        <span class="ico">📱</span>
+        <h3>Un catálogo para WhatsApp</h3>
+        <p>Un solo archivo que se abre en el móvil del comprador, con buscador, filtro por talla
+           y botón de pedido. Se manda como se manda una foto.</p>
+      </div>
+      <div class="card glass">
+        <span class="ico">🔒</span>
+        <h3>Precios solo para profesionales</h3>
+        <p>Los precios van cifrados dentro del catálogo. Sin el código que tú das, no aparecen
+           ni mirando el código fuente. Tu competencia no ve tus tarifas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Pensado para el polígono</h2>
+    <div class="grid g2">
+      <div class="card glass">
+        <span class="ico">📦</span>
+        <h3>Packs y curvas de tallas</h3>
+        <p>Referencias, curvas surtidas (S-M-L-XL ×2), precio por pack y por unidad, PVP recomendado
+           y pedido mínimo. Como se vende de verdad, no como una tienda al detalle.</p>
+      </div>
+      <div class="card glass">
+        <span class="ico">中</span>
+        <h3>Español, chino e inglés</h3>
+        <p>El programa y el catálogo, en los tres idiomas. Cada idioma con su dirección propia,
+           que es lo que Google necesita para posicionarlos por separado.</p>
+      </div>
+      <div class="card glass">
+        <span class="ico">📶</span>
+        <h3>Funciona sin wifi</h3>
+        <p>Todo ocurre en tu ordenador. Ni servidores, ni cuentas, ni contraseñas, ni cuotas
+           mensuales que se te olvidan hasta que te cortan la web.</p>
+      </div>
+      <div class="card glass">
+        <span class="ico">🎨</span>
+        <h3>Con la cara de tu marca</h3>
+        <p>Ocho estilos de partida y control sobre colores, cristal, tipografía, formato de las
+           fotos y composición. No parece una plantilla porque no lo es.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Cómo se hace</h2>
+    <div class="steps">
+      <div class="step glass"><div><h3>Arrastras tus fotos</h3>
+        <p style="color:var(--dim);margin:.2rem 0 0">Se recortan, se optimizan y se ordenan solas. También valen las que copias de WeChat o WhatsApp.</p></div></div>
+      <div class="step glass"><div><h3>Rellenas referencias y precios</h3>
+        <p style="color:var(--dim);margin:.2rem 0 0">Curva de tallas, precio por pack, mínimo de pedido. Una vez creada la curva, se reutiliza en todo el catálogo.</p></div></div>
+      <div class="step glass"><div><h3>Eliges el estilo</h3>
+        <p style="color:var(--dim);margin:.2rem 0 0">Lo ves cambiar en el momento, al lado, mientras lo tocas.</p></div></div>
+      <div class="step glass"><div><h3>Exportas</h3>
+        <p style="color:var(--dim);margin:.2rem 0 0">Una carpeta para subir a internet y un archivo para mandar por WhatsApp. Ya está.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="precios">
+  <div class="wrap">
+    <h2>Precios</h2>
+    <p class="lede">Se paga una vez. No hay cuota mensual, ni renovación, ni letra pequeña.</p>
+    <div class="price-grid">
+      <div class="price glass">
+        <h3>Básico</h3>
+        <div class="amount">149 €</div>
+        <div class="once">pago único</div>
+        <ul class="feats">
+          <li>Productos y catálogos ilimitados</li>
+          <li>Web con portada y categorías</li>
+          <li>Catálogo para WhatsApp</li>
+          <li>Precios cifrados para profesionales</li>
+          <li class="no">Un solo idioma</li>
+          <li class="no">Sin página propia por producto</li>
+        </ul>
+      </div>
+      <div class="price glass feat">
+        <span class="tag">El más vendido</span>
+        <h3>Pro</h3>
+        <div class="amount">299 €</div>
+        <div class="once">pago único</div>
+        <ul class="feats">
+          <li>Todo lo del Básico</li>
+          <li><strong>Español, chino e inglés</strong></li>
+          <li><strong>Una página por producto</strong>, que es lo que posiciona</li>
+          <li>hreflang, sitemap y datos estructurados completos</li>
+          <li>Revisión SEO con puntuación</li>
+        </ul>
+        <a class="btn" href="#contacto">Lo quiero</a>
+      </div>
+      <div class="price glass">
+        <h3>Marca</h3>
+        <div class="amount">490 €</div>
+        <div class="once">pago único</div>
+        <ul class="feats">
+          <li>Todo lo del Pro</li>
+          <li>Sin mención a Liquidstand en el pie</li>
+          <li>Montaje inicial del catálogo contigo</li>
+          <li>Soporte directo por WhatsApp</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">
+      Puedes montar tu catálogo entero con la versión de demostración y exportarlo con marca de agua
+      antes de decidir. La licencia lo desbloquea sin volver a empezar.
+    </p>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap">
+    <h2>Preguntas</h2>
+    <details class="glass"><summary>¿Necesito contratar un hosting?</summary>
+      <p>Para la web sí, y cuesta unos pocos euros al mes en cualquier proveedor. El catálogo de
+         WhatsApp no necesita nada: es un archivo. Si solo quieres eso, te vale con el programa.</p></details>
+    <details class="glass"><summary>¿Y si no tengo dominio propio?</summary>
+      <p>Puedes empezar con el catálogo de WhatsApp y añadir la web cuando quieras. El programa
+         ya te lo deja preparado; solo hay que poner la dirección cuando la tengas.</p></details>
+    <details class="glass"><summary>¿Puedo cambiar los precios más adelante?</summary>
+      <p>Sí. Abres el proyecto, cambias lo que sea y vuelves a exportar. No hay límite de veces.</p></details>
+    <details class="glass"><summary>¿Mis fotos se suben a algún sitio?</summary>
+      <p>No. Todo se procesa en tu propio ordenador y se guarda ahí. El programa no envía nada a
+         ningún servidor: de hecho funciona con el wifi apagado.</p></details>
+    <details class="glass"><summary>¿Qué pasa si cambio de ordenador?</summary>
+      <p>Guardas el proyecto en un archivo, lo copias a un USB y lo abres en el otro. Las fotos
+         viajan dentro.</p></details>
+    <details class="glass"><summary>¿Sirve para hombre y niño?</summary>
+      <p>Sí. Está pensado sobre todo para mujer, que es el grueso del polígono, pero cada categoría
+         y cada prenda se marcan como mujer, hombre, unisex o niño.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" id="contacto">
+    Liquidstand · Catálogos para mayoristas de moda · Cobo Calleja, Fuenlabrada
+  </div>
+</footer>
+</body>
+</html>

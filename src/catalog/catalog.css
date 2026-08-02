@@ -1,0 +1,707 @@
+/* ---------------------------------------------------------------------------
+   Liquidstand — hoja de estilo del CATALOGO generado.
+
+   Escrita a mano y SOLO lee variables --c-*. theme.js genera unas 60 lineas de
+   :root y esta hoja no cambia nunca. Esa separacion es lo que permite ofrecer
+   personalizacion profunda sin que el CSS se vuelva inmantenible.
+
+   Nota de rendimiento, aprendida por las malas: backdrop-filter en 200 tarjetas
+   deja un portatil de tienda a menos de 10 fps. Las tarjetas llevan cristal
+   "falso" (fondo translucido + borde con degradado + brillo interior) y el
+   backdrop-filter de verdad se reserva para la cabecera, la barra de filtros,
+   el visor y los paneles: cuatro elementos, no doscientos.
+   --------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--c-font);
+  font-size: var(--c-fs);
+  line-height: 1.55;
+  letter-spacing: var(--c-tracking);
+  color: var(--c-fg);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fondo fijo. Le da al cristal algo que refractar: sobre un color plano el
+   desenfoque no se nota y todo el efecto se pierde. */
+.c-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: var(--c-bg-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Masas de luz que se desplazan muy despacio por detrás del cristal. Son lo que
+   hace que el desenfoque «viva»: sobre un degradado inmóvil, el mejor
+   backdrop-filter del mundo parece un PNG. Van con transform, que se compone en
+   la GPU y no repinta. */
+.c-bg i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: .55;
+  will-change: transform;
+}
+.c-bg i:nth-child(1) {
+  width: 46vw; height: 46vw;
+  top: -12vw; left: -8vw;
+  background: radial-gradient(circle, var(--c-accent), transparent 70%);
+  animation: cDrift1 34s ease-in-out infinite;
+}
+.c-bg i:nth-child(2) {
+  width: 38vw; height: 38vw;
+  top: 42vh; right: -10vw;
+  background: radial-gradient(circle, var(--c-accent-2), transparent 70%);
+  animation: cDrift2 44s ease-in-out infinite;
+}
+@keyframes cDrift1 { 50% { transform: translate3d(6vw, 7vh, 0) scale(1.16); } }
+@keyframes cDrift2 { 50% { transform: translate3d(-7vw, -6vh, 0) scale(1.12); } }
+
+/* Barrido al pasar por encima: el reflejo cruza la tarjeta. Solo se activa si
+   el tema lo pide (theme.js emite la regla), porque con muchas tarjetas a la
+   vez conviene poder apagarlo. */
+@keyframes cSheen {
+  from { --mx: -30%; --my: 55%; }
+  to   { --mx: 130%; --my: 5%; }
+}
+.c-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--c-grain-op);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4 {
+  font-family: var(--c-font-head);
+  font-weight: var(--c-head-weight);
+  line-height: 1.15;
+  letter-spacing: calc(var(--c-tracking) - .01em);
+  margin: 0 0 .4em;
+}
+h1 { font-size: calc(var(--c-fs) * var(--c-scale) * var(--c-scale) * 1.25); }
+h2 { font-size: calc(var(--c-fs) * var(--c-scale) * 1.3); }
+h3 { font-size: calc(var(--c-fs) * var(--c-scale)); }
+
+.c-wrap { width: min(1280px, 100% - 2.5rem); margin-inline: auto; }
+.c-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Superficie de cristal ───────────────────────────────────────────────── */
+
+/* La posición del reflejo se declara como propiedad registrada para poder
+   ANIMARLA. Sin @property, --mx es una cadena y las transiciones no interpolan:
+   es lo que separa un brillo estático de un barrido que recorre el cristal. */
+@property --mx { syntax: '<percentage>'; inherits: false; initial-value: 22%; }
+@property --my { syntax: '<percentage>'; inherits: false; initial-value: -14%; }
+
+.c-glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--c-glass-2), var(--c-glass) 46%, var(--c-glass-thin));
+  border-radius: var(--c-radius);
+  box-shadow:
+    inset 0 1px 0 0 var(--c-spec),
+    inset 0 -1px 0 0 var(--c-spec-low),
+    inset 0 0 0 1px var(--c-edge),
+    var(--c-shadow);
+}
+
+/* Reflejo especular. Sigue al puntero cuando lo hay: es lo que hace que la
+   superficie parezca material y no una caja translúcida. */
+.c-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(130% 90% at var(--mx) var(--my), var(--c-spec), transparent 60%);
+  opacity: var(--c-specular);
+  transition: --mx var(--c-dur) ease-out, --my var(--c-dur) ease-out, opacity var(--c-dur);
+}
+
+/* Canto refractante: un anillo con su propio backdrop-filter, recortado con
+   máscara para que solo afecte al borde. El contenido de detrás se desenfoca y
+   se aclara más justo en el filo, que es como se comporta el vidrio de verdad.
+   Es la diferencia entre «fondo borroso» y «pieza de cristal». */
+.c-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--c-lens-w);
+  pointer-events: none;
+  backdrop-filter: blur(calc(var(--c-blur) * .5)) brightness(1.14) saturate(1.35);
+  -webkit-backdrop-filter: blur(calc(var(--c-blur) * .5)) brightness(1.14) saturate(1.35);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: var(--c-lens);
+}
+/* Sin soporte de máscara compuesta el anillo taparía toda la superficie. */
+@supports not (mask-composite: exclude) {
+  .c-glass::after { display: none; }
+}
+
+/* Solo estos cuatro llevan desenfoque real. */
+.c-blur {
+  backdrop-filter: blur(var(--c-blur)) saturate(var(--c-sat));
+  -webkit-backdrop-filter: blur(var(--c-blur)) saturate(var(--c-sat));
+}
+
+/* ── Cabecera ────────────────────────────────────────────────────────────── */
+
+.c-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--c-edge), var(--c-shadow-1);
+}
+.c-header-in {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 62px;
+  padding-block: .5rem;
+}
+.c-logo { display: flex; align-items: center; gap: .6rem; flex: 0 0 auto; }
+.c-logo img { height: 38px; width: auto; border-radius: 6px; }
+.c-logo-name { font-family: var(--c-font-head); font-size: 1.05rem; font-weight: var(--c-head-weight); letter-spacing: -.01em; }
+.c-logo-stand { display: block; font-size: .68rem; font-weight: 400; color: var(--c-fg-faint); letter-spacing: .02em; }
+
+.c-nav { display: flex; gap: .15rem; margin-inline-start: auto; flex-wrap: wrap; }
+.c-nav a {
+  padding: .38rem .68rem;
+  border-radius: 99px;
+  font-size: .84rem;
+  font-weight: 550;
+  color: var(--c-fg-dim);
+  transition: background var(--c-dur), color var(--c-dur);
+}
+.c-nav a:hover, .c-nav a[aria-current] { background: var(--c-accent-soft); color: var(--c-fg); }
+
+.c-tools { display: flex; align-items: center; gap: .4rem; flex: 0 0 auto; }
+
+.c-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge), inset 0 1px 0 var(--c-spec);
+  color: var(--c-fg);
+  font-size: .95rem;
+  cursor: pointer;
+  transition: background var(--c-dur), transform var(--c-dur);
+}
+.c-icon-btn:hover { background: var(--c-accent-soft); }
+.c-icon-btn:active { transform: scale(.94); }
+.c-count {
+  position: absolute;
+  top: -4px; right: -4px;
+  min-width: 17px; height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+.c-cart-wrap { position: relative; }
+
+.c-lang { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--c-glass); box-shadow: inset 0 0 0 1px var(--c-edge); }
+.c-lang a {
+  padding: .2rem .5rem;
+  border-radius: 99px;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--c-fg-faint);
+}
+.c-lang a[aria-current] { background: var(--c-accent); color: var(--c-accent-ink); }
+
+/* ── Portada ─────────────────────────────────────────────────────────────── */
+
+.c-hero { margin: 1.6rem 0; padding: clamp(1.4rem, 4vw, 3rem); overflow: hidden; }
+.c-hero h1 { max-width: 20ch; }
+.c-hero p { max-width: 62ch; color: var(--c-fg-dim); font-size: 1.02rem; margin: 0 0 1rem; }
+.c-hero-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+
+.c-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .7rem;
+  border-radius: 99px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--c-fg-dim);
+}
+.c-pill strong { color: var(--c-fg); font-weight: 700; }
+
+/* ── Barra de filtros ────────────────────────────────────────────────────── */
+
+.c-rail {
+  position: sticky;
+  top: 66px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: 1.3rem;
+  padding: .6rem .8rem;
+}
+.c-chip {
+  padding: .32rem .7rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-fg-dim);
+  font-size: .8rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--c-dur), color var(--c-dur);
+}
+.c-chip:hover { color: var(--c-fg); }
+.c-chip[aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-ink); box-shadow: none; }
+
+.c-search {
+  flex: 1 1 190px;
+  min-width: 140px;
+  height: 34px;
+  padding: 0 .8rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-fg);
+  font: inherit;
+  font-size: .85rem;
+}
+.c-search::placeholder { color: var(--c-fg-faint); }
+.c-search:focus { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+.c-rail-count { margin-inline-start: auto; color: var(--c-fg-faint); font-size: .78rem; }
+
+/* ── Rejilla ─────────────────────────────────────────────────────────────── */
+
+.c-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--c-grid-min), 1fr));
+  gap: var(--c-gap);
+  margin-bottom: 3rem;
+}
+
+.c-card {
+  --c-card-blur: var(--c-blur);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--c-card-radius);
+  overflow: hidden;
+  transition: transform var(--c-dur), box-shadow var(--c-dur);
+}
+.c-card:hover { transform: translateY(var(--c-lift)); }
+.c-card[hidden] { display: none; }
+
+.c-shot {
+  position: relative;
+  aspect-ratio: var(--c-ratio);
+  overflow: hidden;
+  background: var(--c-glass-thin) center/cover no-repeat;
+}
+.c-shot img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 600ms cubic-bezier(.22,.7,.2,1), opacity var(--c-dur);
+}
+.c-card:hover .c-shot img { transform: scale(1.045); }
+/* Segunda foto al pasar el raton: en moda vende mas que cualquier animacion. */
+.c-shot img.c-alt { position: absolute; inset: 0; opacity: 0; }
+.c-card:hover .c-shot img.c-alt { opacity: 1; }
+
+.c-flags { position: absolute; top: .55rem; inset-inline-start: .55rem; display: flex; flex-wrap: wrap; gap: .25rem; z-index: 2; }
+.c-flag {
+  padding: .15rem .5rem;
+  border-radius: 99px;
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.c-flag--muted { background: var(--c-glass-2); color: var(--c-fg); box-shadow: inset 0 0 0 1px var(--c-edge); }
+
+.c-card-body { flex: 1; display: flex; flex-direction: column; gap: .22rem; padding: .75rem .85rem .85rem; }
+
+/* ── Variantes de tarjeta ────────────────────────────────────────────────
+   Tres maneras de presentar la misma prenda. Cambian dónde vive el texto, que
+   es lo que de verdad distingue un catálogo de otro: «debajo» es el estándar
+   de tienda, «superpuesto» es más editorial, y «mínimo» deja mandar a la foto,
+   que es lo que piden las marcas cuidadas. */
+
+.c-grid[data-style="overlay"] .c-card { position: relative; }
+.c-grid[data-style="overlay"] .c-shot { aspect-ratio: var(--c-ratio); }
+.c-grid[data-style="overlay"] .c-card-body {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,.78) 55%);
+  color: #fff;
+  padding: 2.4rem .85rem .8rem;
+}
+.c-grid[data-style="overlay"] .c-ref,
+.c-grid[data-style="overlay"] .c-meta,
+.c-grid[data-style="overlay"] .c-price-unit,
+.c-grid[data-style="overlay"] .c-price-rrp,
+.c-grid[data-style="overlay"] .c-locked { color: rgba(255,255,255,.75); }
+.c-grid[data-style="overlay"] .c-price { color: #fff; }
+/* El botón estorba encima de la foto: aparece al acercarse. */
+.c-grid[data-style="overlay"] .c-add {
+  opacity: 0;
+  transition: opacity var(--c-dur);
+}
+.c-grid[data-style="overlay"] .c-card:hover .c-add,
+.c-grid[data-style="overlay"] .c-add:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .c-grid[data-style="overlay"] .c-add { opacity: 1; }
+}
+
+.c-grid[data-style="minimal"] .c-card {
+  background: none;
+  box-shadow: none;
+}
+.c-grid[data-style="minimal"] .c-card::before,
+.c-grid[data-style="minimal"] .c-card::after { display: none; }
+.c-grid[data-style="minimal"] .c-shot {
+  border-radius: var(--c-card-radius);
+  box-shadow: var(--c-shadow);
+}
+.c-grid[data-style="minimal"] .c-card-body { padding: .6rem .1rem 0; }
+.c-grid[data-style="minimal"] .c-add {
+  background: none;
+  color: var(--c-accent);
+  text-align: start;
+  height: auto;
+  padding: .2rem 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.c-ref { font-size: .66rem; font-weight: 700; letter-spacing: .07em; color: var(--c-fg-faint); text-transform: uppercase; }
+.c-name { font-size: .92rem; font-weight: 620; line-height: 1.32; margin: 0; }
+.c-meta { font-size: .74rem; color: var(--c-fg-faint); }
+.c-swatches { display: flex; gap: .22rem; margin-top: .1rem; }
+.c-sw { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--c-edge), 0 1px 2px rgba(0,0,0,.25); }
+
+.c-price-row { display: flex; align-items: baseline; gap: .45rem; margin-top: auto; padding-top: .45rem; flex-wrap: wrap; }
+.c-price { font-size: 1rem; font-weight: 750; color: var(--c-fg); }
+.c-price-unit { font-size: .74rem; color: var(--c-fg-faint); }
+.c-price-rrp { font-size: .72rem; color: var(--c-fg-faint); }
+.c-locked { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; color: var(--c-fg-faint); }
+
+.c-add {
+  margin-top: .5rem;
+  width: 100%;
+  height: 33px;
+  border: 0;
+  border-radius: calc(var(--c-card-radius) * .45 + 4px);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: filter var(--c-dur), transform var(--c-dur);
+}
+.c-add:hover { filter: brightness(1.09); }
+.c-add:active { transform: scale(.975); }
+.c-add[data-in="1"] { background: var(--c-glass-2); color: var(--c-fg); box-shadow: inset 0 0 0 1px var(--c-accent); }
+
+/* ── Ficha de producto ───────────────────────────────────────────────────── */
+
+.c-crumbs { margin: 1.1rem 0 .9rem; font-size: .78rem; color: var(--c-fg-faint); }
+.c-crumbs a:hover { color: var(--c-fg); }
+
+.c-detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(1rem, 3vw, 2.4rem); margin-bottom: 3rem; }
+.c-gallery { display: flex; flex-direction: column; gap: .6rem; }
+.c-gallery-main { aspect-ratio: var(--c-ratio); border-radius: var(--c-card-radius); overflow: hidden; cursor: zoom-in; }
+.c-gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+.c-thumbs { display: flex; gap: .5rem; flex-wrap: wrap; }
+.c-thumbs button {
+  width: 66px;
+  aspect-ratio: var(--c-ratio);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--c-card-radius) * .5);
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+  opacity: .58;
+  transition: opacity var(--c-dur), box-shadow var(--c-dur);
+}
+.c-thumbs button[aria-current="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--c-accent); }
+.c-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+
+.c-info { padding: clamp(1rem, 2.5vw, 1.7rem); align-self: start; position: sticky; top: 82px; }
+.c-info h1 { font-size: calc(var(--c-fs) * var(--c-scale) * 1.55); }
+.c-desc { color: var(--c-fg-dim); margin: .5rem 0 1.1rem; }
+
+.c-specs { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 1.1rem 0; font-size: .85rem; }
+.c-specs dt { color: var(--c-fg-faint); }
+.c-specs dd { margin: 0; }
+
+.c-curve { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 1rem; }
+.c-size {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .22rem;
+  padding: .25rem .55rem;
+  border-radius: 8px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  font-size: .78rem;
+  font-weight: 600;
+}
+.c-size i { font-style: normal; color: var(--c-fg-faint); font-size: .7rem; }
+
+.c-buy { margin-top: 1.2rem; padding-top: 1.1rem; box-shadow: inset 0 1px 0 var(--c-edge); }
+.c-buy-price { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.c-buy-price .c-price { font-size: 1.6rem; }
+
+.c-qty { display: flex; align-items: center; gap: .5rem; margin-bottom: .7rem; }
+.c-qty button {
+  width: 32px; height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-fg);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.c-qty input {
+  width: 54px; height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-fg);
+  font: inherit;
+  text-align: center;
+}
+.c-qty label { font-size: .8rem; color: var(--c-fg-faint); }
+
+.c-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: calc(var(--c-card-radius) * .5 + 6px);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font: inherit;
+  font-size: .93rem;
+  font-weight: 680;
+  cursor: pointer;
+  transition: filter var(--c-dur), transform var(--c-dur);
+}
+.c-btn:hover { filter: brightness(1.09); }
+.c-btn:active { transform: scale(.985); }
+.c-btn--ghost { background: var(--c-glass-2); color: var(--c-fg); box-shadow: inset 0 0 0 1px var(--c-edge); }
+.c-btn--wa { background: #25d366; color: #05300f; }
+
+/* ── Panel de pedido ─────────────────────────────────────────────────────── */
+
+.c-drawer {
+  position: fixed;
+  top: 0; inset-inline-end: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(430px, 100%);
+  height: 100dvh;
+  border-radius: 0;
+  transform: translateX(110%);
+  transition: transform 380ms cubic-bezier(.32,.72,0,1);
+}
+.c-drawer[data-open="1"] { transform: none; }
+.c-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.1rem; box-shadow: inset 0 -1px 0 var(--c-edge); }
+.c-drawer-head h2 { margin: 0; font-size: 1.05rem; }
+.c-drawer-body { flex: 1; overflow-y: auto; padding: 1rem 1.1rem; }
+.c-drawer-foot { padding: 1rem 1.1rem; box-shadow: inset 0 1px 0 var(--c-edge); }
+
+.c-line { display: flex; gap: .7rem; padding: .6rem 0; box-shadow: inset 0 -1px 0 var(--c-edge); }
+.c-line img { width: 54px; aspect-ratio: var(--c-ratio); object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+.c-line-main { flex: 1; min-width: 0; }
+.c-line-name { font-size: .85rem; font-weight: 620; }
+.c-line-sub { font-size: .72rem; color: var(--c-fg-faint); }
+.c-line-x { border: 0; background: none; color: var(--c-fg-faint); font-size: 1rem; cursor: pointer; padding: 0 .2rem; }
+
+.c-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .3rem; font-size: .88rem; }
+.c-total strong { font-size: 1.25rem; }
+.c-moq { font-size: .76rem; color: var(--c-fg-faint); margin-bottom: .7rem; }
+.c-moq[data-under="1"] { color: #e0603f; }
+
+.c-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(8,8,14,.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--c-dur);
+}
+.c-scrim[data-open="1"] { opacity: 1; pointer-events: auto; }
+
+/* ── Acceso profesional ──────────────────────────────────────────────────── */
+
+.c-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(8,8,14,.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.c-gate[data-open="1"] { display: grid; }
+.c-gate-card { width: min(390px, 100%); padding: 1.6rem; text-align: center; }
+.c-gate-card h2 { margin-bottom: .3rem; }
+.c-gate-card p { color: var(--c-fg-dim); font-size: .88rem; margin: 0 0 1.1rem; }
+.c-gate-card input {
+  width: 100%;
+  height: 42px;
+  margin-bottom: .7rem;
+  padding: 0 .9rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--c-glass);
+  box-shadow: inset 0 0 0 1px var(--c-edge);
+  color: var(--c-fg);
+  font: inherit;
+  text-align: center;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.c-gate-err { color: #e0603f; font-size: .8rem; min-height: 1.2em; margin-bottom: .5rem; }
+
+/* ── Visor ───────────────────────────────────────────────────────────────── */
+
+.c-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(6,6,12,.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: zoom-out;
+}
+.c-lightbox[data-open="1"] { display: grid; }
+.c-lightbox img { max-width: 100%; max-height: 92dvh; object-fit: contain; border-radius: 10px; }
+
+/* ── Pie ─────────────────────────────────────────────────────────────────── */
+
+.c-footer { margin-top: 3rem; border-radius: 0; box-shadow: inset 0 1px 0 var(--c-edge); }
+.c-footer-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.6rem; padding: 2.2rem 0 1.4rem; }
+.c-footer h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--c-fg-faint); font-weight: 700; }
+.c-footer p, .c-footer li { font-size: .85rem; color: var(--c-fg-dim); margin: .2rem 0; }
+.c-footer ul { list-style: none; padding: 0; margin: 0; }
+.c-footer a:hover { color: var(--c-accent); }
+.c-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.2rem;
+  justify-content: space-between;
+  padding: .9rem 0 1.4rem;
+  box-shadow: inset 0 1px 0 var(--c-edge);
+  font-size: .76rem;
+  color: var(--c-fg-faint);
+}
+
+/* ── Marca de agua de la demo ────────────────────────────────────────────── */
+
+.c-demo {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(127,127,127,.14) 0 2px,
+    transparent 2px 190px
+  );
+}
+.c-demo::after {
+  content: attr(data-label);
+  position: fixed;
+  inset-inline-end: 14px;
+  bottom: 14px;
+  padding: .45rem .85rem;
+  border-radius: 99px;
+  background: rgba(20,20,26,.82);
+  color: #fff;
+  font: 700 .72rem/1 var(--c-font);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+/* ── Adaptable ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .c-detail { grid-template-columns: 1fr; }
+  .c-info { position: static; }
+  .c-nav { order: 3; width: 100%; margin-inline-start: 0; overflow-x: auto; flex-wrap: nowrap; padding-bottom: .2rem; }
+  .c-nav a { white-space: nowrap; }
+  .c-rail { top: 58px; }
+}
+@media (max-width: 560px) {
+  .c-wrap { width: min(1280px, 100% - 1.6rem); }
+  .c-logo-name { font-size: .95rem; }
+  h1 { font-size: calc(var(--c-fs) * var(--c-scale) * 1.5); }
+}
+
+@media print {
+  .c-header, .c-rail, .c-drawer, .c-scrim, .c-gate, .c-add, .c-icon-btn, .c-demo { display: none !important; }
+  .c-bg { background: #fff !important; }
+  body { color: #000; }
+  .c-grid { grid-template-columns: repeat(3, 1fr); }
+  .c-card { break-inside: avoid; box-shadow: 0 0 0 1px #ddd; }
+}
